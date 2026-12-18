@@ -1,0 +1,25 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="404 — httpixels">
+  <main class="nf">
+    <span class="mono nf-code">404</span>
+    <h1>Nothing on this pixel.</h1>
+    <a href="/" class="mono nf-link">← back to httpixels.com</a>
+  </main>
+</Layout>
+
+<style>
+  .nf {
+    width: min(520px, calc(100% - 2rem));
+    margin: 20vh auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .nf-code { color: var(--amber); font-size: 0.9rem; }
+  .nf h1 { font-size: 1.8rem; }
+  .nf-link { color: var(--text-muted); font-size: 0.85rem; margin-top: 0.5rem; }
+  .nf-link:hover { color: var(--amber); }
+</style>

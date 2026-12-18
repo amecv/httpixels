@@ -1,0 +1,653 @@
+---
+import logoRaw from '../../httpixels-logo.svg?raw';
+
+// Compute exact per-letter outer silhouette edges (removing shared interior pixel edges)
+function buildLetterOutlineSvg(raw: string): string {
+  const groupRe = /<g\b[^>]*>([\s\S]*?)<\/g>/g;
+  const rectRe = /<rect\s+x="([\d.]+)"\s+y="([\d.]+)"\s+width="([\d.]+)"\s+height="([\d.]+)"/g;
+  const groupsOut: string[] = [];
+
+  let gm: RegExpExecArray | null;
+  while ((gm = groupRe.exec(raw))) {
+    const rects: { x: number; y: number; w: number; h: number }[] = [];
+    let rm: RegExpExecArray | null;
+    while ((rm = rectRe.exec(gm[1]))) {
+      rects.push({ x: +rm[1], y: +rm[2], w: +rm[3], h: +rm[4] });
+    }
+
+    const hasNeighbor = (cx: number, cy: number) =>
+      rects.some(
+        (r) =>
+          cx >= r.x - 4 &&
+          cx <= r.x + r.w + 4 &&
+          cy >= r.y - 4 &&
+          cy <= r.y + r.h + 4
+      );
+
+    const segs: string[] = [];
+    for (const r of rects) {
+      const midX = r.x + r.w / 2;
+      const midY = r.y + r.h / 2;
+      const x2 = +(r.x + r.w).toFixed(2);
+      const y2 = +(r.y + r.h).toFixed(2);
+
+      if (!hasNeighbor(midX, r.y - r.h * 0.5)) segs.push(`M${r.x} ${r.y}H${x2}`);
+      if (!hasNeighbor(midX, y2 + r.h * 0.5)) segs.push(`M${r.x} ${y2}H${x2}`);
+      if (!hasNeighbor(r.x - r.w * 0.5, midY)) segs.push(`M${r.x} ${r.y}V${y2}`);
+      if (!hasNeighbor(x2 + r.w * 0.5, midY)) segs.push(`M${x2} ${r.y}V${y2}`);
+    }
+
+    groupsOut.push(
+      `<path d="${segs.join('')}" vector-effect="non-scaling-stroke" />`
+    );
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3198.73 594" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square" aria-hidden="true">${groupsOut.join('')}</svg>`;
+}
+
+// Tag the 2 dot pixels on top of 'i' (y=69 and y=135) and inject the bouncing pixel actor
+const foregroundSvg = logoRaw
+  .replace(
+    '<rect x="1547" y="69" width="66" height="66" />',
+    '<rect class="i-dot" x="1547" y="69" width="66" height="66" />'
+  )
+  .replace(
+    '<rect x="1547" y="135" width="66" height="66" />',
+    '<rect class="i-dot" x="1547" y="135" width="66" height="66" />'
+  )
+  .replace(
+    '</svg>',
+    '  <g id="bounce-sparks" aria-hidden="true"></g>\n  <rect id="bounce-pixel" x="-160" y="-360" width="66" height="66" fill="#ededef" opacity="0" />\n</svg>'
+  );
+
+const echoSvg = buildLetterOutlineSvg(logoRaw);
+
+// 10 directional parallel per-letter outline echoes (uniform angle across all letters, no spreading)
+const echoes = [
+  { depth: 10, opacity: 0.015, color: '#93c5fd' },
+  { depth: 9,  opacity: 0.024, color: '#93c5fd' },
+  { depth: 8,  opacity: 0.036, color: '#c4b5fd' },
+  { depth: 7,  opacity: 0.05,  color: '#c4b5fd' },
+  { depth: 6,  opacity: 0.068, color: '#f5c26b' },
+  { depth: 5,  opacity: 0.086, color: '#f5c26b' },
+  { depth: 4,  opacity: 0.11,  color: '#f5c26b' },
+  { depth: 3,  opacity: 0.135, color: '#ededef' },
+  { depth: 2,  opacity: 0.17,  color: '#ededef' },
+  { depth: 1,  opacity: 0.21,  color: '#ededef' },
+];
+---
+
+<div class="httpixels-mirror" id="httpixels-mirror" data-stage="intro">
+  {
+    echoes.map((e) => (
+      <div
+        class="mirror-echo"
+        data-mirror-echo
+        data-depth={e.depth}
+        aria-hidden="true"
+        style={`--op:${e.opacity};--col:${e.color};--delay:${e.depth * 28}ms;`}
+        set:html={echoSvg}
+      />
+    ))
+  }
+  <div class="httpixels-logo" set:html={foregroundSvg} />
+</div>
+
+<style>
+  .httpixels-mirror {
+    position: relative;
+    width: 100%;
+    max-width: 660px;
+    padding-block: clamp(24px, 3.6vw, 42px);
+    --bx: -3.8px;
+    --by: 3.8px;
+    --mx: 0px;
+    --my: 0px;
+  }
+
+  .mirror-echo {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    pointer-events: none;
+    user-select: none;
+    color: var(--col);
+    opacity: 0;
+    transform-origin: center center;
+    transform: translate3d(0, -50%, 0);
+    will-change: transform, opacity;
+    transition:
+      opacity 580ms cubic-bezier(0.22, 1, 0.36, 1) var(--delay),
+      transform 620ms cubic-bezier(0.22, 1, 0.36, 1) var(--delay);
+  }
+
+  .httpixels-mirror[data-stage='ready'] .mirror-echo {
+    opacity: var(--op);
+    transform: translate3d(
+      calc((var(--bx) + var(--mx)) * var(--d, 1)),
+      calc(-50% + (var(--by) + var(--my)) * var(--d, 1)),
+      0
+    );
+  }
+
+  /* Once settled, remove transition delay so cursor tracking is instant & silky */
+  .httpixels-mirror[data-stage='live'] .mirror-echo {
+    opacity: var(--op);
+    transition: none;
+    transform: translate3d(
+      calc((var(--bx) + var(--mx)) * var(--d, 1)),
+      calc(-50% + (var(--by) + var(--my)) * var(--d, 1)),
+      0
+    );
+  }
+
+  .mirror-echo :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .httpixels-logo {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    color: var(--text);
+  }
+
+  .httpixels-logo :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .httpixels-logo :global(.letter) {
+    transform-box: fill-box;
+    transform-origin: center center;
+    opacity: 0;
+    transform: scale(0.01);
+    transition:
+      opacity 90ms ease-out,
+      transform 540ms cubic-bezier(0.34, 1.42, 0.64, 1);
+  }
+
+  .httpixels-logo :global(.letter.is-shown) {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* Keep the 2-pixel dot on 'i' hidden until the pixel jumps back and expands into it */
+  .httpixels-logo :global(.i-dot) {
+    opacity: 0;
+  }
+
+  .httpixels-logo :global(.i-dot.is-shown) {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .httpixels-logo :global(.letter),
+    .httpixels-logo :global(.i-dot) {
+      opacity: 1;
+      transform: none;
+    }
+
+    .mirror-echo {
+      opacity: var(--op);
+      transform: translate3d(0, -50%, 0) scale(var(--sx), var(--sy));
+    }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    const mirror = document.getElementById('httpixels-mirror');
+    if (!mirror) return;
+
+    mirror.querySelectorAll('[data-mirror-echo]').forEach((el) => {
+      const depth = Number(el.getAttribute('data-depth') || '1');
+      el.style.setProperty('--d', String(depth));
+    });
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const pixel = document.getElementById('bounce-pixel');
+    const sparksLayer = document.getElementById('bounce-sparks');
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    function spawnImpactSpark(x, y, big = false) {
+      if (!sparksLayer) return;
+      const count = big ? 8 : 6;
+      const dur = big ? 360 : 270;
+      const start = performance.now();
+      const particles = [];
+
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+        const speed = (big ? 165 : 120) + Math.random() * 75;
+        const rect = document.createElementNS(SVG_NS, 'rect');
+        rect.setAttribute('fill', i % 2 === 0 ? '#f5c26b' : '#ededef');
+        sparksLayer.appendChild(rect);
+        particles.push({
+          el: rect,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 35,
+          size: big ? 24 : 18,
+        });
+      }
+
+      function tickSpark(now) {
+        const t = Math.min(1, (now - start) / dur);
+        const ease = 1 - Math.pow(1 - t, 3);
+
+        // Crisp flying pixel sparks
+        for (const p of particles) {
+          const px = x + p.vx * ease;
+          const py = y + p.vy * ease + 95 * t * t;
+          const s = p.size * (1 - t * 0.85);
+          p.el.setAttribute('x', String((px - s / 2).toFixed(1)));
+          p.el.setAttribute('y', String((py - s / 2).toFixed(1)));
+          p.el.setAttribute('width', String(s.toFixed(1)));
+          p.el.setAttribute('height', String(s.toFixed(1)));
+          p.el.setAttribute('opacity', String((1 - t).toFixed(3)));
+        }
+
+        if (t < 1) {
+          requestAnimationFrame(tickSpark);
+        } else {
+          particles.forEach((p) => p.el.remove());
+        }
+      }
+
+      requestAnimationFrame(tickSpark);
+    }
+    const letterIds = [
+      'letter-1-h',
+      'letter-2-t',
+      'letter-3-t',
+      'letter-4-p',
+      'letter-5-i',
+      'letter-6-x',
+      'letter-7-e',
+      'letter-8-l',
+      'letter-9-s',
+    ];
+    const letters = letterIds.map((id) => document.getElementById(id));
+    const iDots = Array.from(mirror.querySelectorAll('.i-dot'));
+
+    // Exact center target for each letter hit (in SVG 3198.73 x 594 coordinates)
+    const targets = [
+      { x: 164.5,  y: 265.5 }, // h
+      { x: 567.0,  y: 265.0 }, // t
+      { x: 897.0,  y: 265.0 }, // t
+      { x: 1299.0, y: 330.0 }, // p
+      { x: 1580.0, y: 399.0 }, // i (stem center — dot stays missing!)
+      { x: 1889.0, y: 330.0 }, // x
+      { x: 2307.7, y: 330.0 }, // e
+      { x: 2704.7, y: 264.0 }, // l
+      { x: 3033.7, y: 330.0 }, // s
+    ];
+
+    function revealAllImmediately() {
+      letters.forEach((el) => el && el.classList.add('is-shown'));
+      iDots.forEach((el) => el.classList.add('is-shown'));
+      if (pixel) pixel.setAttribute('opacity', '0');
+      mirror.dataset.stage = 'live';
+    }
+
+    if (reduced || !pixel) {
+      revealAllImmediately();
+      return;
+    }
+
+    // Build slower, exaggerated high parabolic hops with strong cartoon apex hang-time
+    const hops = [];
+    // 0. Drop-in from top-left onto 'h'
+    hops.push({
+      x0: -260,
+      y0: -480,
+      x1: targets[0].x,
+      y1: targets[0].y,
+      arc: 220,
+      dur: 465,
+      queueRevealIdx: 0,
+      pauseAfter: 20,
+    });
+    // 1..8. High, exaggerated bouncy hops across each letter
+    const arcHeights = [500, 470, 530, 490, 545, 495, 520, 485];
+    for (let i = 0; i < targets.length - 1; i++) {
+      hops.push({
+        x0: targets[i].x,
+        y0: targets[i].y,
+        x1: targets[i + 1].x,
+        y1: targets[i + 1].y,
+        arc: arcHeights[i],
+        dur: 280,
+        queueRevealIdx: i + 1,
+        pauseAfter: i === targets.length - 2 ? 85 : 18,
+      });
+    }
+    // 9. Soaring celebratory double-backflip jump BACK from 's' onto the 'i' dot
+    hops.push({
+      x0: targets[8].x,
+      y0: targets[8].y,
+      x1: 1580,
+      y1: 168,
+      arc: 700,
+      dur: 700,
+      queueRevealIdx: -1,
+      pauseAfter: 40,
+    });
+
+    const EXPAND_DUR = 320;
+    let hopIdx = 0;
+    let pendingRevealIdx = -1;
+    let phase = 'hopping'; // 'hopping' | 'expanding' | 'done'
+    let phaseStart = performance.now() + 180;
+
+    function easeOutElasticSoft(t) {
+      if (t <= 0) return 0;
+      if (t >= 1) return 1;
+      const c4 = (2 * Math.PI) / 3.4;
+      return Math.pow(2, -9 * t) * Math.sin((t * 8 - 0.75) * c4) + 1;
+    }
+
+    function step(now) {
+      if (now < phaseStart) {
+        requestAnimationFrame(step);
+        return;
+      }
+
+      if (phase === 'hopping') {
+        const hop = hops[hopIdx];
+        const t = Math.min(1, (now - phaseStart) / hop.dur);
+
+        // Reveal the previously-struck letter right as the pixel reaches the apex of the next hop
+        if (pendingRevealIdx >= 0 && t >= 0.42) {
+          if (letters[pendingRevealIdx]) {
+            letters[pendingRevealIdx].classList.add('is-shown');
+          }
+          pendingRevealIdx = -1;
+        }
+
+        // Exaggerated hang-time curve: shoots up fast, floats nearly weightless at the apex (t = 0.5), then whips down
+        const u = t + 0.14 * Math.sin(2 * Math.PI * t);
+        const cx = hop.x0 + (hop.x1 - hop.x0) * u;
+        const arcLift = Math.pow(Math.max(0, 4 * u * (1 - u)), 0.72);
+        const cy = hop.y0 + (hop.y1 - hop.y0) * u - hop.arc * arcLift;
+
+        // 4-stage Disney/Pixar squash & stretch:
+        // 1) Takeoff stretch (0..0.22)  2) Normal 66x66 at apex (0.22..0.72)
+        // 3) Descent stretch (0.72..0.86)  4) Landing squish (0.86..1.0)
+        let w = 66;
+        let h = 66;
+        if (t < 0.22) {
+          const k = 1 - t / 0.22; // 1 at launch -> 0 by apex entry
+          w = 66 - 16 * k;
+          h = 66 + 22 * k;
+        } else if (t <= 0.72) {
+          // Crisp normal 66x66 square floating through the top of the arc
+          w = 66;
+          h = 66;
+        } else if (t < 0.86) {
+          const k = (t - 0.72) / 0.14; // 0 -> 1 as it accelerates downward
+          w = 66 - 12 * k;
+          h = 66 + 16 * k;
+        } else {
+          const sq = (t - 0.86) / 0.14; // 0 -> 1 unmistakable landing squish!
+          w = 66 + 26 * sq;
+          h = 66 - 22 * sq;
+        }
+
+        // Barrel roll: 180° clockwise per forward hop, -720° double backflip on the soaring jump back to 'i'
+        // Settle flat before landing squish so it squishes cleanly on a flat side!
+        const spinDeg = hopIdx === hops.length - 1 ? -720 : 180;
+        const spinProgress = Math.min(1, t / 0.86);
+        const spinU = spinProgress + 0.12 * Math.sin(2 * Math.PI * spinProgress);
+        const angle = t >= 0.86 ? spinDeg : spinDeg * spinU;
+
+        // Anchor bottom slightly on landing squish so it compresses downward into the impact point
+        const squishOffsetY = t >= 0.86 ? (66 - h) * 0.5 : 0;
+
+        pixel.setAttribute('opacity', '1');
+        pixel.setAttribute('x', String((cx - w / 2).toFixed(1)));
+        pixel.setAttribute('y', String((cy - h / 2 + squishOffsetY).toFixed(1)));
+        pixel.setAttribute('width', String(w.toFixed(1)));
+        pixel.setAttribute('height', String(h.toFixed(1)));
+        pixel.setAttribute(
+          'transform',
+          `rotate(${angle.toFixed(1)} ${cx.toFixed(1)} ${(cy + squishOffsetY).toFixed(1)})`
+        );
+
+        if (t >= 1) {
+          // Tactile 8-bit pixel spark burst right where the dot hits!
+          spawnImpactSpark(hop.x1, hop.y1, hopIdx === hops.length - 1);
+          // Queue this letter so it pops in at the apex of the NEXT hop (zero overlap with dot!)
+          if (hop.queueRevealIdx >= 0) {
+            pendingRevealIdx = hop.queueRevealIdx;
+          }
+          hopIdx++;
+          phaseStart = now + (hop.pauseAfter || 0);
+          if (hopIdx >= hops.length) {
+            phase = 'expanding';
+          }
+        }
+        requestAnimationFrame(step);
+        return;
+      }
+
+      if (phase === 'expanding') {
+        const t = Math.min(1, (now - phaseStart) / EXPAND_DUR);
+        const e = easeOutElasticSoft(t);
+        // Spring-expand upward from the 66x66 pixel at (1547, 135) into the 2-pixel dot (y: 69..201, height: 132)
+        const h = Math.max(48, 66 + 66 * e);
+        const w = 66 - (e - 1) * 18; // subtle volume-preserving squeeze on overshoot
+        const x = 1580 - w / 2;
+        const y = 201 - h;
+
+        pixel.removeAttribute('transform');
+        pixel.setAttribute('x', String(x.toFixed(1)));
+        pixel.setAttribute('y', String(y.toFixed(1)));
+        pixel.setAttribute('width', String(w.toFixed(1)));
+        pixel.setAttribute('height', String(h.toFixed(1)));
+
+        if (t >= 1) {
+          iDots.forEach((el) => el.classList.add('is-shown'));
+          pixel.setAttribute('opacity', '0');
+          mirror.dataset.stage = 'ready';
+          setTimeout(() => {
+            mirror.dataset.stage = 'live';
+          }, 720);
+          phase = 'done';
+          return;
+        }
+        requestAnimationFrame(step);
+      }
+    }
+
+    requestAnimationFrame(step);
+
+    // Smooth optical infinity-mirror tracking (cursor on desktop, accelerometer/tilt on mobile)
+    const echoNodes = Array.from(mirror.querySelectorAll('[data-mirror-echo]')).map((el) => ({
+      el,
+      depth: Number(el.getAttribute('data-depth') || '1'),
+    }));
+
+    let targetX = 0;
+    let targetY = 0;
+    let curX = 0;
+    let curY = 0;
+    let usingMouse = false;
+    let usingTilt = false;
+
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      usingMouse = true;
+      usingTilt = false;
+      const rect = mirror.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      const nx = Math.max(-1, Math.min(1, (e.clientX - cx) / (window.innerWidth * 0.45)));
+      const ny = Math.max(-1, Math.min(1, (e.clientY - cy) / (window.innerHeight * 0.45)));
+      targetX = -nx * 3.4;
+      targetY = -ny * 2.6;
+    });
+
+    document.addEventListener('pointerleave', () => {
+      if (!usingMouse) return;
+      targetX = 0;
+      targetY = 0;
+    });
+
+    // Mobile/tablet tilt tracking: DeviceOrientation + DeviceMotion + Generic Sensor API fallback
+    let baseY = null;
+    let activeSource = 'none';
+    let lastRaw = '';
+    let genericSensorStarted = false;
+
+    const debugMode = new URLSearchParams(window.location.search).has('debug-motion');
+    let debugEl = null;
+    if (debugMode) {
+      debugEl = document.createElement('div');
+      debugEl.style.cssText =
+        'position:fixed;bottom:10px;left:10px;right:10px;z-index:9999;padding:8px 10px;border-radius:8px;background:rgba(10,10,11,0.9);border:1px solid rgba(245,194,107,0.4);color:#ededef;font:11px/1.4 monospace;pointer-events:none;';
+      document.body.appendChild(debugEl);
+    }
+
+    function applyTilt(rawX, rawY, rangeX, rangeY, source) {
+      if (usingMouse) return;
+      activeSource = source;
+      lastRaw = `${rawX.toFixed(1)},${rawY.toFixed(1)}`;
+      // Rotate axes for landscape orientations so tilt matches screen coordinates
+      const angle = (window.screen?.orientation?.angle ?? window.orientation ?? 0) % 360;
+      let sx = rawX;
+      let sy = rawY;
+      if (angle === 90) {
+        sx = rawY;
+        sy = -rawX;
+      } else if (angle === 270 || angle === -90) {
+        sx = -rawY;
+        sy = rawX;
+      } else if (angle === 180) {
+        sx = -rawX;
+        sy = -rawY;
+      }
+
+      if (baseY === null) {
+        baseY = sy;
+      }
+
+      const nx = Math.max(-1, Math.min(1, sx / rangeX));
+      const ny = Math.max(-1, Math.min(1, (sy - baseY) / rangeY));
+      usingTilt = true;
+      targetX = -nx * 6.5;
+      targetY = -ny * 5.2;
+    }
+
+    function onOrientation(e) {
+      if (e.gamma == null || e.beta == null) return;
+      if (activeSource === 'none' && e.gamma === 0 && e.beta === 0) return;
+      applyTilt(e.gamma, e.beta, 18, 16, e.type);
+    }
+
+    function onMotion(e) {
+      if (activeSource === 'deviceorientation' || activeSource === 'deviceorientationabsolute') return;
+      const g = e.accelerationIncludingGravity;
+      if (!g || g.x == null || g.y == null) return;
+      if (g.x === 0 && g.y === 0) return;
+      applyTilt(-g.x, g.y, 3.0, 3.0, 'devicemotion');
+    }
+
+    function tryGenericSensor() {
+      if (genericSensorStarted || activeSource !== 'none') return;
+      const SensorCtor = window.GravitySensor || window.Accelerometer;
+      if (!SensorCtor) return;
+      genericSensorStarted = true;
+      try {
+        const sensor = new SensorCtor({ frequency: 60 });
+        sensor.addEventListener('reading', () => {
+          if (activeSource === 'deviceorientation' || activeSource === 'deviceorientationabsolute') {
+            sensor.stop();
+            return;
+          }
+          if (sensor.x == null || sensor.y == null) return;
+          applyTilt(-sensor.x, sensor.y, 3.0, 3.0, window.GravitySensor ? 'GravitySensor' : 'Accelerometer');
+        });
+        sensor.start();
+      } catch (_) {}
+    }
+
+    let listenersAttached = false;
+    function startMotionSensors() {
+      if (!listenersAttached) {
+        listenersAttached = true;
+        window.addEventListener('deviceorientation', onOrientation, { passive: true });
+        window.addEventListener('deviceorientationabsolute', onOrientation, { passive: true });
+        window.addEventListener('devicemotion', onMotion, { passive: true });
+      }
+      setTimeout(tryGenericSensor, 600);
+    }
+
+    window.addEventListener('orientationchange', () => {
+      baseY = null;
+    });
+
+    const needsIOSPermission =
+      typeof DeviceOrientationEvent !== 'undefined' &&
+      typeof DeviceOrientationEvent.requestPermission === 'function';
+
+    if (needsIOSPermission) {
+      let requested = false;
+      const requestOnce = () => {
+        if (requested) return;
+        requested = true;
+        DeviceOrientationEvent.requestPermission()
+          .then((state) => {
+            if (state === 'granted') startMotionSensors();
+          })
+          .catch(() => {});
+      };
+      window.addEventListener('touchend', requestOnce, { once: true, passive: true });
+      window.addEventListener('click', requestOnce, { once: true, passive: true });
+    } else {
+      startMotionSensors();
+      // Retry Generic Sensor / listeners on first touch in case browser waited for a user gesture
+      window.addEventListener(
+        'touchstart',
+        () => {
+          if (activeSource === 'none') {
+            genericSensorStarted = false;
+            tryGenericSensor();
+          }
+        },
+        { once: true, passive: true }
+      );
+    }
+
+    function tickMirror() {
+      const ease = usingTilt ? 0.14 : 0.08;
+      curX += (targetX - curX) * ease;
+      curY += (targetY - curY) * ease;
+
+      if (mirror.dataset.stage === 'live') {
+        for (let i = 0; i < echoNodes.length; i++) {
+          const item = echoNodes[i];
+          const x = (-3.8 + curX) * item.depth;
+          const y = (3.8 + curY) * item.depth;
+          item.el.style.transform = `translate3d(${x.toFixed(2)}px, calc(-50% + ${y.toFixed(2)}px), 0)`;
+        }
+      } else {
+        mirror.style.setProperty('--mx', `${curX.toFixed(2)}px`);
+        mirror.style.setProperty('--my', `${curY.toFixed(2)}px`);
+      }
+
+      if (debugEl) {
+        debugEl.textContent = `src:${activeSource} raw:${lastRaw || '-'} stage:${mirror.dataset.stage} mx:${curX.toFixed(2)} my:${curY.toFixed(2)}`;
+      }
+      requestAnimationFrame(tickMirror);
+    }
+
+    requestAnimationFrame(tickMirror);
+  })();
+</script>

@@ -1,0 +1,330 @@
+---
+import Layout from '../layouts/Layout.astro';
+import HttpixelsLogo from '../components/HttpixelsLogo.astro';
+
+const year = new Date().getFullYear();
+---
+
+<Layout
+  title="httpixels — independent software studio"
+  description="Home of Entries and Moonbeam. Small, tactile, local-first software built by Amec."
+>
+  <main class="home">
+    <header class="hero">
+      <h1 class="sr-only">httpixels</h1>
+      <HttpixelsLogo />
+
+      <p class="intro">
+        An independent software workshop by
+        <a href="https://amec.dev" target="_blank" rel="noopener noreferrer" class="intro-link">Amec</a>.
+        Small, tactile, local-first tools built for people who care about how their software feels.
+      </p>
+    </header>
+
+    <section class="projects" aria-labelledby="projects-heading">
+      <div class="projects-head">
+        <h2 id="projects-heading" class="projects-title mono">projects</h2>
+      </div>
+
+      <a
+        href="https://about.entries.cc"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="big-link"
+      >
+        <div class="big-link__top">
+          <div class="big-link__title-row">
+            <h3 class="big-link__name mono">entries</h3>
+            <span class="big-link__status mono">
+              <span class="led led--mint" aria-hidden="true"></span>
+              <span>web · nearing launch</span>
+            </span>
+          </div>
+          <span class="big-link__arrow mono" aria-hidden="true">↗</span>
+        </div>
+
+        <p class="big-link__desc">
+          Local-first, end-to-end encrypted Markdown notes & bookmarks where your plain files stay yours.
+        </p>
+
+        <span class="big-link__url mono">about.entries.cc</span>
+      </a>
+
+      <a href="/moonbeam" class="big-link">
+        <div class="big-link__top">
+          <div class="big-link__title-row">
+            <h3 class="big-link__name mono">moonbeam</h3>
+            <span class="big-link__status mono">
+              <span class="led led--amber" aria-hidden="true"></span>
+              <span>android · early build</span>
+            </span>
+          </div>
+          <span class="big-link__arrow mono" aria-hidden="true">→</span>
+        </div>
+
+        <p class="big-link__desc">
+          A tactile, hardware-inspired Android browser with physical rocker switches, a modular 16-bit widget canvas, and native uBlock filtering.
+        </p>
+
+        <span class="big-link__url mono">httpixels.com/moonbeam</span>
+      </a>
+
+      <div class="big-link big-link--lab">
+        <div class="big-link__top">
+          <div class="big-link__title-row">
+            <h3 class="big-link__name mono">pushpin</h3>
+            <span class="lab-badge mono">
+              <span class="led led--red" aria-hidden="true"></span>
+              <span>in the lab · not public yet</span>
+            </span>
+          </div>
+        </div>
+
+        <p class="big-link__desc">
+          An API-first, minimal Markdown blogging engine on Cloudflare Workers, D1, and R2 — publish articles and short notes with a single HTTP POST.
+        </p>
+
+        <span class="big-link__url mono">work in progress</span>
+      </div>
+    </section>
+
+    <footer class="footer mono">
+      <span>© {year} httpixels</span>
+      <nav class="footer-links" aria-label="Links">
+        <a href="https://amec.dev" target="_blank" rel="noopener noreferrer">amec.dev</a>
+        <a href="https://github.com/amecv" target="_blank" rel="noopener noreferrer">github</a>
+        <a href="https://x.com/amecweb" target="_blank" rel="noopener noreferrer">x</a>
+      </nav>
+    </footer>
+  </main>
+</Layout>
+
+<style>
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+  }
+
+  .home {
+    width: min(860px, calc(100% - 2.5rem));
+    margin-inline: auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: clamp(2.5rem, 6.5vh, 4.75rem) 0 2.75rem;
+    gap: 2.35rem;
+  }
+
+  .hero {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    gap: 1.35rem;
+  }
+
+  .intro {
+    max-width: 52ch;
+    font-size: clamp(1.05rem, 1.8vw, 1.2rem);
+    line-height: 1.65;
+    color: var(--text-muted);
+  }
+
+  .intro-link {
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: rgba(245, 194, 107, 0.45);
+    text-underline-offset: 4px;
+    transition: color 150ms ease, text-decoration-color 150ms ease;
+  }
+
+  .intro-link:hover {
+    color: var(--amber);
+    text-decoration-color: var(--amber);
+  }
+
+  /* Projects Section */
+  .projects {
+    display: flex;
+    flex-direction: column;
+    gap: 1.05rem;
+  }
+
+  .projects-head {
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .projects-title {
+    font-size: 0.92rem;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  .big-link--lab {
+    cursor: default;
+    border-style: dashed;
+    background: linear-gradient(180deg, rgba(20, 20, 23, 0.72) 0%, rgba(16, 16, 18, 0.72) 100%);
+  }
+
+  .big-link--lab:hover {
+    transform: none;
+    border-color: var(--border-strong);
+    background: linear-gradient(180deg, rgba(22, 22, 26, 0.8) 0%, rgba(17, 17, 20, 0.8) 100%);
+  }
+
+  .big-link--lab:hover .big-link__name,
+  .big-link--lab:hover .big-link__url {
+    color: inherit;
+  }
+
+  .lab-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.24rem 0.58rem;
+    border-radius: 6px;
+    border: 1px dashed var(--border-strong);
+    background: rgba(255, 255, 255, 0.03);
+    font-size: 0.74rem;
+    color: var(--text-muted);
+  }
+
+  .led--red {
+    background: #f25555;
+    box-shadow: 0 0 8px rgba(242, 85, 85, 0.55);
+  }
+
+  .big-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: clamp(1.5rem, 3vw, 2.25rem);
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: linear-gradient(180deg, #141417 0%, #101012 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 8px 28px rgba(0, 0, 0, 0.38);
+    transition:
+      transform 180ms var(--ease),
+      border-color 160ms ease,
+      background 160ms ease;
+  }
+
+  .big-link:hover {
+    transform: translateY(-3px);
+    border-color: var(--amber-border);
+    background: linear-gradient(180deg, #19191d 0%, #131316 100%);
+  }
+
+  .big-link:active {
+    transform: translateY(0);
+  }
+
+  .big-link__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .big-link__title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem;
+  }
+
+  .big-link__name {
+    font-size: clamp(1.75rem, 3.8vw, 2.5rem);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    transition: color 150ms ease;
+  }
+
+  .big-link:hover .big-link__name {
+    color: var(--amber);
+  }
+
+  .big-link__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.78rem;
+    color: var(--text-faint);
+  }
+
+  .big-link__arrow {
+    font-size: clamp(1.4rem, 2.8vw, 1.9rem);
+    color: var(--text-faint);
+    line-height: 1;
+    transition: transform 180ms var(--ease), color 150ms ease;
+  }
+
+  .big-link:hover .big-link__arrow {
+    color: var(--amber);
+    transform: translate(4px, -2px);
+  }
+
+  .big-link__desc {
+    max-width: 58ch;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+
+  .big-link__url {
+    font-size: 0.8rem;
+    color: var(--text-faint);
+    transition: color 150ms ease;
+  }
+
+  .big-link:hover .big-link__url {
+    color: var(--amber);
+  }
+
+  /* Simple Footer */
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.78rem;
+    color: var(--text-faint);
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 1.25rem;
+  }
+
+  .footer-links a {
+    color: var(--text-muted);
+    transition: color 150ms ease;
+  }
+
+  .footer-links a:hover {
+    color: var(--amber);
+  }
+
+  @media (max-width: 600px) {
+    .home {
+      width: calc(100% - 1.75rem);
+      padding-top: 2.5rem;
+      gap: 2.5rem;
+    }
+  }
+</style>
