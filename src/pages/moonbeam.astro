@@ -2,7 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 
 const highlights = [
-  { label: '9 Modular 16-Bit Widgets', dot: 'amber' },
+  { label: '9 Built-In + Custom NTP Widgets', dot: 'amber' },
   { label: '8 uBlock Origin Filter Lists', dot: 'mint' },
   { label: 'AGSL CRT & Film Grain Shaders', dot: 'sky' },
   { label: '8 Curated Theme Families', dot: 'lavender' },
@@ -27,8 +27,8 @@ const pillars = [
   },
   {
     title: 'Modular 16-Bit Canvas',
-    desc: '9 draggable, 4-corner-scalable widgets — including 16-bit pixel art weather & moon phase, a curling Post-it note, 4 clock styles, and multi-city world clocks.',
-    foot: '9 widgets · 4-corner scale',
+    desc: '9 draggable, 4-corner-scalable built-in widgets — including 16-bit pixel art weather & moon phase, a curling Post-it note, and world clocks — plus custom sandboxed HTML+JS NTP widgets you can build or import.',
+    foot: '9 built-in + custom html+js · 4-corner scale',
   },
 ];
 
@@ -210,9 +210,9 @@ const themes = [
             <div class="mb-feature__text">
               <h3>Modular 16-Bit New Tab Canvas</h3>
               <p>
-                Treat your start page like a personal desk — add from 9 modular widgets, resize
-                from all 4 corners, tap into per-widget config sheets, and layer custom rotated
-                wallpapers or a CRT dot grid.
+                Treat your start page like a personal desk — add from 9 built-in modular widgets or
+                import your own custom NTP widgets, resize from all 4 corners, tap into per-widget
+                config sheets, and layer custom rotated wallpapers or a CRT dot grid.
               </p>
 
               <div class="mb-widget-grid mono">
@@ -227,9 +227,16 @@ const themes = [
               </div>
 
               <ul class="mb-bullets">
+                <li><strong>Custom Sandboxed HTML+JS Widgets</strong> — Build live feeds, mini-tools, trackers, or 16-bit pixel art as single portable JSON widget files, or draw sprites directly in the web Sprite Studio.</li>
                 <li><strong>4-Corner Resize Handles & Per-Widget Config</strong> — Place widgets cleanly from any corner with alignment guides and customize clock styles, cities, or vertical bookmarks in place.</li>
                 <li><strong>16-Bit Eclipse Parallax & Wallpaper Rotate</strong> — The floating eclipse shifts with device tilt and spills subtle overhead moonlight across bookmarks.</li>
               </ul>
+
+              <div class="mb-feature__cta mono">
+                <a href="/moonbeam/extend/" class="mb-btn">
+                  custom widgets &amp; sprite studio →
+                </a>
+              </div>
             </div>
             <div class="mb-feature__media mb-media-pair">
               <figure class="phone phone--sm">
@@ -708,6 +715,10 @@ const themes = [
   .mb-bullets strong {
     color: var(--text);
     font-weight: 600;
+  }
+
+  .mb-feature__cta {
+    margin-top: 1.25rem;
   }
 
   .mb-feature__media {

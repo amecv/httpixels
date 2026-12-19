@@ -23,6 +23,9 @@
   --mint: #86efac;
   --sky: #93c5fd;
   --lavender: #c4b5fd;
+  --red: #f25555;
+  --red-soft: rgba(242, 85, 85, 0.12);
+  --red-border: rgba(242, 85, 85, 0.38);
   --mono: 'Departure Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -96,6 +99,11 @@ p {
 .led--sky {
   background: var(--sky);
   box-shadow: 0 0 8px rgba(147, 197, 253, 0.55);
+}
+
+.led--red {
+  background: var(--red);
+  box-shadow: 0 0 8px rgba(242, 85, 85, 0.55);
 }
 
 @media (prefers-reduced-motion: reduce) {

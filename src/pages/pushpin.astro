@@ -1,0 +1,2041 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const highlights = [
+  { label: 'Cloudflare Workers · D1 · R2', dot: 'red' },
+  { label: 'Atomic Markdown + Media POST', dot: 'amber' },
+  { label: 'SQLite FTS5 Search & RSS/Atom', dot: 'mint' },
+  { label: 'Unlisted Preview URLs', dot: 'sky' },
+  { label: 'Go TUI & Entries Extension', dot: 'lavender' },
+] as const;
+
+const pillars = [
+  {
+    title: 'Atomic Markdown + Local Media',
+    desc: 'Send raw text/markdown or multipart/form-data with relative image, audio, or video paths. Pushpin uploads assets to content-addressed R2 storage and rewrites links automatically — no separate media step and no JSON-escaping Markdown.',
+    foot: 'text/markdown · multipart · r2',
+  },
+  {
+    title: 'Built as a Publishing Target',
+    desc: 'Designed to receive posts directly from local-first notes apps like Entries, editors, Apple Shortcuts, scripts, CI pipelines, or AI agents using scoped, revocable Bearer tokens (mb_...).',
+    foot: 'scoped tokens · entries ext · automation',
+  },
+  {
+    title: 'Headless-First, Zero-VPS',
+    desc: 'Runs on Cloudflare’s free tier with no Docker, no Git commits, and no static build waits. Turn /admin completely off (ADMIN_ENABLED = "false") and drive everything over HTTP or the optional Go CLI.',
+    foot: 'workers · free tier · zero maintenance',
+  },
+  {
+    title: 'Batteries-Included Reader',
+    desc: 'Chronological feed, untitled short notes (/notes), static pages (/about, /now), /tags/:tag, /archive, SQLite FTS5 /search, RSS & Atom feeds, privacy-friendly server-side view counts, and automatic dark/light mode.',
+    foot: 'fts5 search · rss & atom · dark/light',
+  },
+];
+
+const endpoints = [
+  {
+    method: 'POST',
+    path: '/api/posts',
+    desc: 'Publish raw Markdown or multipart/form-data with local assets (?unlisted=true for a private /u/<token> preview).',
+  },
+  {
+    method: 'PATCH',
+    path: '/api/posts/:slug',
+    desc: 'Update post content, frontmatter metadata, or promote an unlisted draft to published.',
+  },
+  {
+    method: 'DELETE',
+    path: '/api/posts/:slug',
+    desc: 'Remove a published article, note, or static page from D1.',
+  },
+  {
+    method: 'PUT',
+    path: '/api/site/css',
+    desc: 'Push site-wide custom CSS or apply a drop-in theme (paper.css, minimal.css, mono.css).',
+  },
+  {
+    method: 'PUT',
+    path: '/api/posts/:slug/css',
+    desc: 'Art-direct an individual article or page without touching global styles.',
+  },
+  {
+    method: 'PATCH',
+    path: '/api/site',
+    desc: 'Configure site title, author, description, and navigation links over HTTP.',
+  },
+];
+
+const starterThemes = [
+  {
+    id: 'default',
+    name: 'default',
+    sub: 'neutral b&w · serif headings + clean sans',
+    apply: 'built-in · PUT /api/site/css (empty to reset)',
+    brand: 'field notes',
+    title: 'Small tools that outlast platforms',
+    meta: 'dec 18, 2026 · 3 min read · #software',
+    excerpt: 'Write plain Markdown locally, send one HTTP POST, and serve it from',
+    linkText: 'your own Cloudflare Worker',
+  },
+  {
+    id: 'paper',
+    name: 'paper.css',
+    sub: 'warm editorial serif · printed essay palette',
+    apply: 'pushpin css ./themes/paper.css',
+    brand: 'field notes',
+    title: 'Notes from a quiet Sunday desk',
+    meta: 'dec 18, 2026 · 4 min read · #essays',
+    excerpt: 'Warm paper tones and generous line height give long-form essays room to breathe on',
+    linkText: 'any screen size',
+  },
+  {
+    id: 'minimal',
+    name: 'minimal.css',
+    sub: 'high-contrast monochrome · system sans',
+    apply: 'pushpin css ./themes/minimal.css',
+    brand: 'field notes',
+    title: 'Zero-build publishing on the edge',
+    meta: 'dec 18, 2026 · 2 min read · #cloudflare',
+    excerpt: 'No theme bloat or layout noise — just crisp typography, underlined links, and',
+    linkText: 'fast HTML from D1',
+  },
+  {
+    id: 'mono',
+    name: 'mono.css',
+    sub: 'monospace notebook · emerald accents',
+    apply: 'pushpin css ./themes/mono.css',
+    brand: 'field_notes',
+    title: 'changelog: v0.4 multipart uploads',
+    meta: '2026-12-18 · 1 min read · #devlog',
+    excerpt: 'Relative assets in ./assets/ now hash directly into R2 storage and rewrite links on',
+    linkText: 'POST /api/posts',
+  },
+] as const;
+
+const deploySteps = [
+  {
+    step: '01',
+    label: 'install & authenticate wrangler',
+    cmd: 'npm install && npx wrangler login',
+  },
+  {
+    step: '02',
+    label: 'create d1 database & r2 bucket',
+    cmd: 'npx wrangler d1 create blog-db\nnpx wrangler r2 bucket create blog-media',
+  },
+  {
+    step: '03',
+    label: 'set your root admin token secret',
+    cmd: 'openssl rand -base64 32 | npx wrangler secret put ADMIN_TOKEN',
+  },
+  {
+    step: '04',
+    label: 'run migrations & deploy to cloudflare',
+    cmd: 'npm run db:migrate:remote && npm run deploy',
+  },
+];
+---
+
+<Layout
+  title="pushpin — API-first Markdown blogging engine by httpixels"
+  description="An HTTP publishing endpoint for your Markdown files. POST a .md file with its local images and it's live on Cloudflare Workers, D1, and R2 in milliseconds."
+>
+  <div class="pp-page">
+    <div class="pp-glow" aria-hidden="true"></div>
+
+    <!-- Top nav bar -->
+    <header class="pp-nav">
+      <div class="pp-wrap pp-nav__inner mono">
+        <a href="/" class="pp-back">← httpixels</a>
+        <span class="pp-nav__status">
+          <span class="led led--red" aria-hidden="true"></span>
+          <span>cloudflare · open source · mit</span>
+        </span>
+      </div>
+    </header>
+
+    <main class="pp-wrap">
+      <!-- Hero -->
+      <section class="pp-hero">
+        <div class="pp-brand">
+          <span class="pp-mark" aria-hidden="true">
+            <svg viewBox="0 0 15 15" width="24" height="24" shape-rendering="crispEdges">
+              <rect width="15" height="15" fill="#0a0a0b"></rect>
+              <rect x="4" y="2" width="7" height="2" fill="#ffffff"></rect>
+              <rect x="5" y="4" width="5" height="2" fill="#ffffff"></rect>
+              <rect x="3" y="6" width="9" height="2" fill="#ffffff"></rect>
+              <rect x="7" y="8" width="1" height="5" fill="#a1a1aa"></rect>
+            </svg>
+          </span>
+          <h1 class="pp-wordmark mono">pushpin</h1>
+        </div>
+
+        <p class="pp-pitch">
+          An HTTP publishing endpoint for your Markdown files. <code class="pp-inline-code mono">POST</code> a
+          <code class="pp-inline-code mono">.md</code> file — along with its local images — from your notes app,
+          editor, or terminal, and it’s live on Cloudflare Workers in milliseconds.
+        </p>
+
+        <div class="pp-actions mono">
+          <a
+            href="https://deploy.workers.cloudflare.com/?url=https://github.com/amecv/pushpin"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="pp-btn pp-btn--primary"
+          >
+            deploy to cloudflare ↗
+          </a>
+          <a
+            href="https://github.com/amecv/pushpin"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="pp-btn"
+          >
+            github repo ↗
+          </a>
+          <a
+            href="https://blog.amec.dev"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="pp-btn"
+          >
+            live demo (blog.amec.dev) ↗
+          </a>
+        </div>
+
+        <div class="pp-pills mono">
+          {
+            highlights.map((item) => (
+              <span class="pp-pill">
+                <span class={`pp-dot pp-dot--${item.dot}`} aria-hidden="true"></span>
+                <span>{item.label}</span>
+              </span>
+            ))
+          }
+        </div>
+
+        <!-- Interactive Request -> Live Edge Preview Stage -->
+        <p class="pp-stage-intro mono">
+          try it out (simulated) — switch examples or hit send request to see how a single POST renders
+        </p>
+
+        <div class="pp-stage" aria-label="Interactive Pushpin HTTP POST preview">
+          <div class="pp-stage__bar mono">
+            <div class="pp-tabs" role="tablist" aria-label="Pushpin request examples">
+              <button
+                type="button"
+                role="tab"
+                class="pp-tab is-active"
+                aria-selected="true"
+                data-pp-tab="article"
+              >
+                post article
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="pp-tab"
+                aria-selected="false"
+                data-pp-tab="media"
+              >
+                with media
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="pp-tab"
+                aria-selected="false"
+                data-pp-tab="unlisted"
+              >
+                unlisted preview
+              </button>
+            </div>
+
+            <div class="pp-stage__controls">
+              <button type="button" class="pp-mini-btn" id="pp-copy-btn">copy curl</button>
+              <button type="button" class="pp-mini-btn pp-mini-btn--run" id="pp-run-btn">
+                send request ↵
+              </button>
+            </div>
+          </div>
+
+          <div class="pp-stage__grid">
+            <!-- Left: HTTP Request & JSON Response -->
+            <div class="pp-pane pp-pane--req">
+              <div class="pp-pane__head mono">
+                <span>request</span>
+                <span class="pp-pane__meta" id="pp-req-meta">text/markdown</span>
+              </div>
+
+              <pre class="pp-code mono" id="pp-curl-code"><code>curl -X POST https://blog.amec.dev/api/posts \
+  -H "Authorization: Bearer mb_live_8k2p..." \
+  -H "Content-Type: text/markdown" \
+  --data-binary @field-notes.md</code></pre>
+
+              <div class="pp-res" id="pp-res-box">
+                <div class="pp-res__head mono">
+                  <span class="pp-res__status" id="pp-res-status">201 Created</span>
+                  <span class="pp-res__latency" id="pp-res-latency">38ms · cloudflare edge</span>
+                </div>
+                <pre class="pp-code pp-code--res mono" id="pp-res-body"><code>{`{
+  "id": "post_9070r04q94",
+  "slug": "field-notes",
+  "status": "published",
+  "url": "https://blog.amec.dev/field-notes"
+}`}</code></pre>
+              </div>
+            </div>
+
+            <!-- Right: Rendered Pushpin Reader Preview -->
+            <div class="pp-pane pp-pane--preview">
+              <div class="pp-browser-bar mono">
+                <span class="pp-browser-dots" aria-hidden="true">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </span>
+                <span class="pp-browser-url" id="pp-preview-url">blog.amec.dev/field-notes</span>
+                <span class="pp-browser-badge" id="pp-preview-badge">published</span>
+              </div>
+
+              <div class="pp-reader" id="pp-reader-card">
+                <div class="pp-reader__header">
+                  <span class="pp-reader__brand mono">
+                    <svg viewBox="0 0 15 15" width="14" height="14" shape-rendering="crispEdges" aria-hidden="true">
+                      <rect width="15" height="15" fill="#18181b"></rect>
+                      <rect x="4" y="2" width="7" height="2" fill="#ffffff"></rect>
+                      <rect x="5" y="4" width="5" height="2" fill="#ffffff"></rect>
+                      <rect x="3" y="6" width="9" height="2" fill="#ffffff"></rect>
+                      <rect x="7" y="8" width="1" height="5" fill="#a1a1aa"></rect>
+                    </svg>
+                    <span>amec’s blog</span>
+                  </span>
+                  <span class="pp-reader__nav mono">notes · archive · search · rss</span>
+                </div>
+
+                <div class="pp-reader__body" id="pp-preview-body">
+                  <h2 class="pp-reader__title" id="pp-preview-title">
+                    Field notes on small, fast software
+                  </h2>
+                  <p class="pp-reader__meta mono" id="pp-preview-meta">
+                    dec 18, 2026 · 2 min read · #software #cloudflare
+                  </p>
+                  <p class="pp-reader__copy" id="pp-preview-copy">
+                    Publishing should feel like saving a file. One HTTP POST sends raw Markdown straight
+                    to D1 and serves it from the edge — no git commit dance, no CI build queue, no VPS
+                    to babysit.
+                  </p>
+                  <div class="pp-reader__media" id="pp-preview-media" hidden>
+                    <div class="pp-media-frame mono">
+                      <span class="pp-media-icon" aria-hidden="true">▣</span>
+                      <div>
+                        <div class="pp-media-name">r2://blog-media/sha256-9f4a...webp</div>
+                        <div class="pp-media-sub">rewritten automatically from ./assets/desk.webp</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="pp-reader__notice mono" id="pp-preview-notice" hidden>
+                    X-Robots-Tag: noindex · shareable preview link · promote via PATCH /api/posts/draft-notes
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p class="pp-hero-caption mono">
+          no git commits · no static build waits · no vps to babysit
+        </p>
+      </section>
+
+      <!-- Why Pushpin -->
+      <section class="pp-section">
+        <div class="pp-sec-head">
+          <h2 class="mono">why pushpin</h2>
+          <span class="mono pp-sec-sub">own the code, the database, and the templates outright</span>
+        </div>
+
+        <div class="pp-pillars">
+          {
+            pillars.map((p) => (
+              <div class="pp-card">
+                <h3>{p.title}</h3>
+                <p>{p.desc}</p>
+                <span class="pp-card__foot mono">{p.foot}</span>
+              </div>
+            ))
+          }
+        </div>
+      </section>
+
+      <!-- Publish from anywhere -->
+      <section class="pp-section">
+        <div class="pp-sec-head">
+          <h2 class="mono">publish from anywhere</h2>
+          <span class="mono pp-sec-sub">notes app, terminal tui, curl, or your own scripts</span>
+        </div>
+
+        <div class="pp-feature-stack">
+          <!-- 1. Entries Extension -->
+          <article class="pp-feature">
+            <div class="pp-feature__text">
+              <h3>First-Class Entries Extension</h3>
+              <p>
+                Pushpin ships with a ready-to-import Entries extension
+                (<code class="pp-inline-code mono">pushpin.entries-ext.json</code>) so you can write in
+                plain Markdown and publish without leaving your notebook.
+              </p>
+              <ul class="pp-bullets">
+                <li>
+                  <strong>One Command to Publish or Sync</strong> — Run
+                  <code class="pp-inline-code mono">/publish</code> from the command palette to post or
+                  update the active entry in place.
+                </li>
+                <li>
+                  <strong>Automatic Frontmatter Sync</strong> — Writes
+                  <code class="pp-inline-code mono">pushpin_id</code>,
+                  <code class="pp-inline-code mono">pushpin_slug</code>,
+                  <code class="pp-inline-code mono">pushpin_status</code>, and
+                  <code class="pp-inline-code mono">pushpin_url</code> back to your note with a custom
+                  Pushpin card badge and quick actions.
+                </li>
+                <li>
+                  <strong>Scoped API Tokens</strong> — Mint named, revocable
+                  <code class="pp-inline-code mono">mb_...</code> tokens per client instead of sharing your
+                  root admin secret.
+                </li>
+              </ul>
+            </div>
+
+            <div class="pp-panel mono" aria-label="Entries frontmatter sync example">
+              <div class="pp-panel__head">
+                <span>entry-frontmatter.md</span>
+                <span class="pp-panel__tag">synced by /publish</span>
+              </div>
+              <pre class="pp-code"><code>---
+tags: [ software, notes ]
+pushpin_id: post_9070r04q94
+pushpin_slug: first-ever-note
+pushpin_status: published
+pushpin_url: https://blog.amec.dev/first-ever-note
+---
+
+# Writing from local-first Markdown
+
+Update this note and run `/publish` again
+to patch the live post in place.</code></pre>
+            </div>
+          </article>
+
+          <!-- 2. Optional Go CLI & Bubble Tea TUI -->
+          <article class="pp-feature pp-feature--reverse">
+            <div class="pp-feature__text">
+              <h3>Optional Go CLI &amp; Bubble Tea TUI</h3>
+              <p>
+                Prefer the terminal? Build the standalone <code class="pp-inline-code mono">cli/pushpin</code>
+                binary for multi-profile scripting and a fast 3-tab interactive TUI — completely optional
+                (no Go required to deploy the Worker).
+              </p>
+              <ul class="pp-bullets">
+                <li>
+                  <strong>3-Tab Interactive TUI</strong> — Manage Posts (<code class="pp-inline-code mono">1</code>),
+                  Site &amp; CSS (<code class="pp-inline-code mono">2</code>), and API Tokens
+                  (<code class="pp-inline-code mono">3</code>), write in
+                  <code class="pp-inline-code mono">$EDITOR</code>, and toggle
+                  <code class="pp-inline-code mono">published</code> ↔
+                  <code class="pp-inline-code mono">unlisted</code> with one key.
+                </li>
+                <li>
+                  <strong>Automatic Local Asset Bundling</strong> —
+                  <code class="pp-inline-code mono">pushpin post ./article.md</code> scans relative images
+                  and bundles them into a single <code class="pp-inline-code mono">multipart/form-data</code>
+                  request.
+                </li>
+                <li>
+                  <strong>Multi-Profile &amp; Secret Commands</strong> — Switch between
+                  <code class="pp-inline-code mono">local</code> and <code class="pp-inline-code mono">prod</code>
+                  profiles backed by <code class="pp-inline-code mono">--token-cmd</code> (e.g. Bitwarden /
+                  1Password CLI).
+                </li>
+              </ul>
+            </div>
+
+            <div class="pp-panel mono" aria-label="Pushpin CLI usage example">
+              <div class="pp-panel__head">
+                <span>terminal · cli/pushpin</span>
+                <span class="pp-panel__tag">go + bubble tea</span>
+              </div>
+              <pre class="pp-code"><code># Configure a profile with a password-manager hook
+$ pushpin profile add prod \
+    --url https://blog.example.com \
+    --token-cmd "rbw get pushpin-admin"
+
+# Bundle local images &amp; publish an unlisted draft
+$ pushpin post ./article.md --unlisted --css ./post.css
+
+# Apply a starter theme or promote to live
+$ pushpin css ./themes/paper.css
+$ pushpin publish my-slug</code></pre>
+            </div>
+          </article>
+
+          <!-- 3. Clean, Hackable Themes & 4-File View Layer -->
+          <article class="pp-feature">
+            <div class="pp-feature__text">
+              <h3>Clean, Hackable Themes &amp; 4-File View Layer</h3>
+              <p>
+                Ships with a calm neutral black &amp; white reader set in Instrument Serif and Instrument
+                Sans. Restyle over HTTP with CSS variables, or edit the four JSX view files directly.
+              </p>
+
+              <div class="pp-theme-grid mono">
+                {
+                  starterThemes.map((t) => (
+                    <div class="pp-theme-chip">
+                      <span class="pp-theme-chip__name">{t.name}</span>
+                      <span class="pp-theme-chip__sub">{t.sub}</span>
+                    </div>
+                  ))
+                }
+              </div>
+
+              <ul class="pp-bullets">
+                <li>
+                  <strong>Per-Post Art Direction</strong> — Every page sets
+                  <code class="pp-inline-code mono">data-slug</code> and
+                  <code class="pp-inline-code mono">data-kind</code>
+                  (<code class="pp-inline-code mono">article</code>,
+                  <code class="pp-inline-code mono">note</code>,
+                  <code class="pp-inline-code mono">page</code>) on
+                  <code class="pp-inline-code mono">&lt;body&gt;</code>, plus inline
+                  <code class="pp-inline-code mono">css:</code> frontmatter.
+                </li>
+                <li>
+                  <strong>4-File View Layer</strong> — Only
+                  <code class="pp-inline-code mono">layout.tsx</code>,
+                  <code class="pp-inline-code mono">pages.tsx</code>,
+                  <code class="pp-inline-code mono">styles.ts</code>, and
+                  <code class="pp-inline-code mono">brand.tsx</code> to read or fork.
+                </li>
+              </ul>
+            </div>
+
+            <div class="pp-panel mono" aria-label="Pushpin view layer structure">
+              <div class="pp-panel__head">
+                <span>src/views/ &amp; themes/</span>
+                <span class="pp-panel__tag">4 files · zero magic</span>
+              </div>
+              <pre class="pp-code"><code>src/views/
+├── layout.tsx   # &lt;head&gt;, header, nav, footer
+├── pages.tsx    # feed, post, notes, archive, search
+├── styles.ts    # --bg, --fg, --accent design tokens
+└── brand.tsx    # 15x15 pixel pushpin icon &amp; favicon
+
+themes/
+├── paper.css    # PUT /api/site/css
+├── minimal.css  # swap themes without redeploying
+└── mono.css</code></pre>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Starter themes visual gallery -->
+      <section class="pp-section">
+        <div class="pp-sec-head">
+          <div>
+            <h2 class="mono">starter themes</h2>
+          </div>
+          <div class="pp-theme-controls mono">
+            <span class="pp-sec-sub">swap via PUT /api/site/css</span>
+            <div class="pp-mode-switch" role="group" aria-label="Theme preview color mode">
+              <button type="button" class="pp-mode-btn is-active" data-pp-mode="dark" aria-pressed="true">
+                dark
+              </button>
+              <button type="button" class="pp-mode-btn" data-pp-mode="light" aria-pressed="false">
+                light
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pp-theme-gallery" id="pp-theme-gallery" data-mode="dark">
+          {
+            starterThemes.map((t) => (
+              <figure class={`pp-tcard pp-tcard--${t.id}`}>
+                <div class="pp-tcard__canvas">
+                  <div class="pp-tcard__nav">
+                    <span class="pp-tcard__brand">
+                      <svg viewBox="0 0 15 15" width="13" height="13" shape-rendering="crispEdges" aria-hidden="true">
+                        <rect width="15" height="15" class="pp-pin-bg"></rect>
+                        <rect x="4" y="2" width="7" height="2" class="pp-pin-head"></rect>
+                        <rect x="5" y="4" width="5" height="2" class="pp-pin-head"></rect>
+                        <rect x="3" y="6" width="9" height="2" class="pp-pin-head"></rect>
+                        <rect x="7" y="8" width="1" height="5" class="pp-pin-needle"></rect>
+                      </svg>
+                      <span>{t.brand}</span>
+                    </span>
+                    <span class="pp-tcard__links">notes · archive · rss</span>
+                  </div>
+
+                  <div class="pp-tcard__article">
+                    <h3 class="pp-tcard__title">{t.title}</h3>
+                    <div class="pp-tcard__meta">{t.meta}</div>
+                    <p class="pp-tcard__excerpt">
+                      {t.excerpt} <span class="pp-tcard__link">{t.linkText}</span>.
+                    </p>
+                  </div>
+                </div>
+
+                <figcaption class="pp-tcard__foot mono">
+                  <span class="pp-tcard__name">{t.name}</span>
+                  <span class="pp-tcard__cmd">{t.apply}</span>
+                </figcaption>
+              </figure>
+            ))
+          }
+        </div>
+      </section>
+
+      <!-- API at a glance -->
+      <section class="pp-section">
+        <div class="pp-sec-head">
+          <h2 class="mono">api at a glance</h2>
+          <span class="mono pp-sec-sub">bearer auth · optional /admin dashboard</span>
+        </div>
+
+        <div class="pp-api-table">
+          {
+            endpoints.map((ep) => (
+              <div class="pp-api-row">
+                <div class="pp-api-sig mono">
+                  <span class={`pp-method pp-method--${ep.method.toLowerCase()}`}>{ep.method}</span>
+                  <span class="pp-api-path">{ep.path}</span>
+                </div>
+                <p class="pp-api-desc">{ep.desc}</p>
+              </div>
+            ))
+          }
+        </div>
+      </section>
+
+      <!-- Deploy in four commands -->
+      <section class="pp-section">
+        <div class="pp-sec-head">
+          <h2 class="mono">deploy in four commands</h2>
+          <span class="mono pp-sec-sub">only node.js + a cloudflare account required</span>
+        </div>
+
+        <div class="pp-deploy-grid">
+          {
+            deploySteps.map((s) => (
+              <div class="pp-deploy-card">
+                <div class="pp-deploy-card__top mono">
+                  <span class="pp-deploy-step">{s.step}</span>
+                  <span class="pp-deploy-label">{s.label}</span>
+                </div>
+                <pre class="pp-deploy-cmd mono"><code>{s.cmd}</code></pre>
+              </div>
+            ))
+          }
+        </div>
+
+        <div class="pp-cta-box">
+          <div>
+            <span class="pp-cta-title mono">ready to self-host?</span>
+            <p class="pp-cta-sub">
+              Clone the repo or click Deploy to Cloudflare to spin up your own Worker, D1 database, and R2
+              media bucket in a couple minutes.
+            </p>
+          </div>
+          <div class="pp-cta-actions mono">
+            <a
+              href="https://deploy.workers.cloudflare.com/?url=https://github.com/amecv/pushpin"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="pp-btn pp-btn--primary"
+            >
+              deploy to cloudflare ↗
+            </a>
+            <a
+              href="https://github.com/amecv/pushpin"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="pp-btn"
+            >
+              read docs on github ↗
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="pp-footer mono">
+      <div class="pp-wrap pp-footer__inner">
+        <a href="/" class="pp-back">← httpixels.com</a>
+        <span>pushpin · cloudflare workers · d1 + fts5 · r2 · mit license</span>
+      </div>
+    </footer>
+  </div>
+</Layout>
+
+<script is:inline>
+  (function () {
+    const presets = {
+      article: {
+        meta: 'text/markdown',
+        curl: `curl -X POST https://blog.amec.dev/api/posts \\\n  -H "Authorization: Bearer mb_live_8k2p..." \\\n  -H "Content-Type: text/markdown" \\\n  --data-binary @field-notes.md`,
+        status: '201 Created',
+        latency: '38ms · cloudflare edge',
+        res: `{\n  "id": "post_9070r04q94",\n  "slug": "field-notes",\n  "status": "published",\n  "url": "https://blog.amec.dev/field-notes"\n}`,
+        url: 'blog.amec.dev/field-notes',
+        badge: 'published',
+        badgeType: 'live',
+        title: 'Field notes on small, fast software',
+        postMeta: 'dec 18, 2026 · 2 min read · #software #cloudflare',
+        copy: 'Publishing should feel like saving a file. One HTTP POST sends raw Markdown straight to D1 and serves it from the edge — no git commit dance, no CI build queue, no VPS to babysit.',
+        showMedia: false,
+        showNotice: false,
+      },
+      media: {
+        meta: 'multipart/form-data',
+        curl: `curl -X POST https://blog.amec.dev/api/posts \\\n  -H "Authorization: Bearer mb_live_8k2p..." \\\n  -F "markdown=@desk-setup.md" \\\n  -F "assets/desk.webp=@./desk.webp"`,
+        status: '201 Created',
+        latency: '64ms · d1 + r2 upload',
+        res: `{\n  "id": "post_4418k29m12",\n  "slug": "desk-setup",\n  "status": "published",\n  "assets": ["r2://blog-media/sha256-9f4a...webp"],\n  "url": "https://blog.amec.dev/desk-setup"\n}`,
+        url: 'blog.amec.dev/desk-setup',
+        badge: 'published · +1 asset',
+        badgeType: 'live',
+        title: 'My quiet desk setup for late-night builds',
+        postMeta: 'dec 18, 2026 · 3 min read · #hardware #setup',
+        copy: 'Relative image paths inside your Markdown are uploaded to content-addressed R2 storage and rewritten automatically during the same atomic POST.',
+        showMedia: true,
+        showNotice: false,
+      },
+      unlisted: {
+        meta: 'POST ?unlisted=true',
+        curl: `curl -X POST "https://blog.amec.dev/api/posts?unlisted=true" \\\n  -H "Authorization: Bearer mb_live_8k2p..." \\\n  -H "Content-Type: text/markdown" \\\n  --data-binary @draft-notes.md`,
+        status: '201 Created',
+        latency: '31ms · noindex preview',
+        res: `{\n  "id": "post_7193v50q08",\n  "slug": "draft-notes",\n  "status": "unlisted",\n  "preview_url": "https://blog.amec.dev/u/k9x2m7p4q1"\n}`,
+        url: 'blog.amec.dev/u/k9x2m7p4q1',
+        badge: 'unlisted · noindex',
+        badgeType: 'unlisted',
+        title: 'Working draft: local-first sync thoughts',
+        postMeta: 'unlisted preview · not in feed or rss',
+        copy: 'Share an unguessable /u/<token> preview URL with friends for early feedback. When it’s ready, promote it to published with a single PATCH.',
+        showMedia: false,
+        showNotice: true,
+      },
+    };
+
+    let activeKey = 'article';
+
+    const tabs = document.querySelectorAll('[data-pp-tab]');
+    const reqMeta = document.getElementById('pp-req-meta');
+    const curlCode = document.getElementById('pp-curl-code');
+    const resBox = document.getElementById('pp-res-box');
+    const resStatus = document.getElementById('pp-res-status');
+    const resLatency = document.getElementById('pp-res-latency');
+    const resBody = document.getElementById('pp-res-body');
+    const previewUrl = document.getElementById('pp-preview-url');
+    const previewBadge = document.getElementById('pp-preview-badge');
+    const previewTitle = document.getElementById('pp-preview-title');
+    const previewMeta = document.getElementById('pp-preview-meta');
+    const previewCopy = document.getElementById('pp-preview-copy');
+    const previewMedia = document.getElementById('pp-preview-media');
+    const previewNotice = document.getElementById('pp-preview-notice');
+    const readerCard = document.getElementById('pp-reader-card');
+    const runBtn = document.getElementById('pp-run-btn');
+    const copyBtn = document.getElementById('pp-copy-btn');
+
+    function applyPreset(key, animate) {
+      const p = presets[key];
+      if (!p) return;
+      activeKey = key;
+
+      tabs.forEach((tab) => {
+        const isCurrent = tab.getAttribute('data-pp-tab') === key;
+        tab.classList.toggle('is-active', isCurrent);
+        tab.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
+      });
+
+      if (reqMeta) reqMeta.textContent = p.meta;
+      if (curlCode) curlCode.innerHTML = '<code>' + escapeHtml(p.curl) + '</code>';
+      if (resStatus) resStatus.textContent = p.status;
+      if (resLatency) resLatency.textContent = p.latency;
+      if (resBody) resBody.innerHTML = '<code>' + escapeHtml(p.res) + '</code>';
+      if (previewUrl) previewUrl.textContent = p.url;
+      if (previewBadge) {
+        previewBadge.textContent = p.badge;
+        previewBadge.classList.toggle('is-unlisted', p.badgeType === 'unlisted');
+      }
+      if (previewTitle) previewTitle.textContent = p.title;
+      if (previewMeta) previewMeta.textContent = p.postMeta;
+      if (previewCopy) previewCopy.textContent = p.copy;
+      if (previewMedia) previewMedia.hidden = !p.showMedia;
+      if (previewNotice) previewNotice.hidden = !p.showNotice;
+
+      if (animate) {
+        triggerFlash();
+      }
+    }
+
+    function triggerFlash() {
+      if (resBox) {
+        resBox.classList.remove('is-flashing');
+        void resBox.offsetWidth;
+        resBox.classList.add('is-flashing');
+      }
+      if (readerCard) {
+        readerCard.classList.remove('is-flashing');
+        void readerCard.offsetWidth;
+        readerCard.classList.add('is-flashing');
+      }
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const key = tab.getAttribute('data-pp-tab');
+        if (key) applyPreset(key, true);
+      });
+    });
+
+    if (runBtn) {
+      runBtn.addEventListener('click', () => {
+        const original = runBtn.textContent;
+        runBtn.textContent = 'posting...';
+        window.setTimeout(() => {
+          triggerFlash();
+          runBtn.textContent = '201 created ✓';
+          window.setTimeout(() => {
+            runBtn.textContent = original || 'send request ↵';
+          }, 950);
+        }, 160);
+      });
+    }
+
+    if (copyBtn) {
+      copyBtn.addEventListener('click', async () => {
+        const p = presets[activeKey];
+        if (!p) return;
+        try {
+          await navigator.clipboard.writeText(p.curl);
+          copyBtn.textContent = 'copied ✓';
+          window.setTimeout(() => {
+            copyBtn.textContent = 'copy curl';
+          }, 1200);
+        } catch {
+          copyBtn.textContent = 'copy failed';
+          window.setTimeout(() => {
+            copyBtn.textContent = 'copy curl';
+          }, 1200);
+        }
+      });
+    }
+
+    const themeGallery = document.getElementById('pp-theme-gallery');
+    const modeBtns = document.querySelectorAll('[data-pp-mode]');
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-pp-mode');
+        if (!mode || !themeGallery) return;
+        themeGallery.setAttribute('data-mode', mode);
+        modeBtns.forEach((b) => {
+          const active = b.getAttribute('data-pp-mode') === mode;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+      });
+    });
+  })();
+</script>
+
+<style>
+  .pp-page {
+    position: relative;
+    overflow-x: clip;
+  }
+
+  .pp-glow {
+    position: absolute;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(980px, 100vw);
+    height: 440px;
+    background: radial-gradient(
+      ellipse at center,
+      rgba(242, 85, 85, 0.12) 0%,
+      rgba(245, 194, 107, 0.05) 45%,
+      transparent 72%
+    );
+    filter: blur(28px);
+    pointer-events: none;
+  }
+
+  .pp-wrap {
+    width: min(1040px, calc(100% - 2.5rem));
+    margin-inline: auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Nav */
+  .pp-nav {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(10, 10, 11, 0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .pp-nav__inner {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.78rem;
+  }
+
+  .pp-back {
+    color: var(--text-muted);
+    transition: color 140ms ease;
+  }
+
+  .pp-back:hover {
+    color: var(--amber);
+  }
+
+  .pp-nav__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--text-faint);
+  }
+
+  /* Hero */
+  .pp-hero {
+    padding-top: 3.75rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .pp-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-bottom: 1.15rem;
+  }
+
+  .pp-mark {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #0d0d10;
+    border: 1px solid var(--border-strong);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 24px rgba(242, 85, 85, 0.24);
+  }
+
+  .pp-wordmark {
+    font-size: clamp(2.1rem, 5vw, 3.25rem);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .pp-pitch {
+    max-width: 58ch;
+    font-size: clamp(1rem, 1.8vw, 1.15rem);
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+  }
+
+  .pp-inline-code {
+    font-size: 0.86em;
+    padding: 0.12em 0.42em;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  /* Action Buttons */
+  .pp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .pp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.58rem 0.95rem;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.74rem;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 0 #050506;
+    transition: transform 65ms ease, border-color 140ms ease, color 140ms ease, background 140ms ease;
+  }
+
+  .pp-btn:hover {
+    border-color: var(--amber-border);
+    color: var(--amber);
+  }
+
+  .pp-btn:active {
+    transform: translateY(1.5px);
+  }
+
+  .pp-btn--primary {
+    background: var(--red);
+    color: #0a0a0b;
+    border-color: var(--red);
+    box-shadow: 0 2px 0 #8f2222;
+  }
+
+  .pp-btn--primary:hover {
+    background: #ff6e6e;
+    color: #0a0a0b;
+    border-color: #ff6e6e;
+  }
+
+  /* Pills */
+  .pp-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 2.25rem;
+  }
+
+  .pp-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.36rem 0.7rem;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .pp-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+
+  .pp-dot--red { background: var(--red); }
+  .pp-dot--amber { background: var(--amber); }
+  .pp-dot--mint { background: var(--mint); }
+  .pp-dot--sky { background: var(--sky); }
+  .pp-dot--lavender { background: var(--lavender); }
+
+  /* Interactive Hero Stage */
+  .pp-stage-intro {
+    font-size: 0.74rem;
+    color: var(--text-faint);
+    margin-bottom: 0.7rem;
+  }
+
+  .pp-stage {
+    width: 100%;
+    border-radius: 16px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    overflow: hidden;
+    text-align: left;
+    margin-bottom: 1.25rem;
+  }
+
+  .pp-stage__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.7rem 1rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-well);
+  }
+
+  .pp-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .pp-tab {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    padding: 0.38rem 0.7rem;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-faint);
+    cursor: pointer;
+    transition: color 140ms ease, background 140ms ease, border-color 140ms ease;
+  }
+
+  .pp-tab:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .pp-tab.is-active {
+    color: var(--text);
+    background: var(--surface-2);
+    border-color: var(--border-strong);
+  }
+
+  .pp-stage__controls {
+    display: flex;
+    gap: 0.45rem;
+  }
+
+  .pp-mini-btn {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    padding: 0.36rem 0.68rem;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease, transform 65ms ease;
+  }
+
+  .pp-mini-btn:hover {
+    color: var(--text);
+    border-color: var(--amber-border);
+  }
+
+  .pp-mini-btn:active {
+    transform: translateY(1px);
+  }
+
+  .pp-mini-btn--run {
+    color: #0a0a0b;
+    background: var(--mint);
+    border-color: var(--mint);
+  }
+
+  .pp-mini-btn--run:hover {
+    color: #0a0a0b;
+    background: #a7f3c1;
+    border-color: #a7f3c1;
+  }
+
+  .pp-stage__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+
+  .pp-pane {
+    padding: 1.15rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .pp-pane--req {
+    border-right: 1px solid var(--border);
+    background: #0c0c0e;
+  }
+
+  .pp-pane__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    color: var(--text-faint);
+  }
+
+  .pp-pane__meta {
+    color: var(--text-muted);
+  }
+
+  .pp-code {
+    margin: 0;
+    padding: 0.9rem 1rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-well);
+    font-size: 0.74rem;
+    line-height: 1.6;
+    color: var(--text);
+    overflow-x: auto;
+    white-space: pre;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  }
+
+  .pp-code::-webkit-scrollbar,
+  .pp-deploy-cmd::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .pp-code::-webkit-scrollbar-track,
+  .pp-deploy-cmd::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .pp-code::-webkit-scrollbar-thumb,
+  .pp-deploy-cmd::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+  }
+
+  .pp-res {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    transition: opacity 180ms ease;
+  }
+
+  .pp-res__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.7rem;
+  }
+
+  .pp-res__status {
+    color: var(--mint);
+  }
+
+  .pp-res__latency {
+    color: var(--text-faint);
+  }
+
+  .pp-code--res {
+    color: var(--text-muted);
+  }
+
+  .pp-pane--preview {
+    background: var(--surface);
+    justify-content: space-between;
+  }
+
+  .pp-browser-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-well);
+    font-size: 0.68rem;
+  }
+
+  .pp-browser-dots {
+    display: inline-flex;
+    gap: 5px;
+  }
+
+  .pp-browser-dots span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  .pp-browser-url {
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pp-browser-badge {
+    color: var(--mint);
+    white-space: nowrap;
+  }
+
+  .pp-browser-badge.is-unlisted {
+    color: var(--sky);
+  }
+
+  .pp-reader {
+    flex: 1;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #141416;
+    padding: 1.1rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .pp-reader__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.68rem;
+  }
+
+  .pp-reader__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--text);
+  }
+
+  .pp-reader__nav {
+    color: var(--text-faint);
+  }
+
+  .pp-reader__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .pp-reader__title {
+    font-size: 1.18rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text);
+  }
+
+  .pp-reader__meta {
+    font-size: 0.68rem;
+    color: var(--text-faint);
+  }
+
+  .pp-reader__copy {
+    font-size: 0.88rem;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+
+  .pp-media-frame {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: 8px;
+    border: 1px dashed var(--border-strong);
+    background: var(--surface-well);
+    font-size: 0.68rem;
+  }
+
+  .pp-media-icon {
+    color: var(--amber);
+    font-size: 1rem;
+  }
+
+  .pp-media-name {
+    color: var(--text);
+  }
+
+  .pp-media-sub {
+    color: var(--text-faint);
+    margin-top: 0.15rem;
+  }
+
+  .pp-reader__notice {
+    padding: 0.55rem 0.75rem;
+    border-radius: 7px;
+    border: 1px solid rgba(147, 197, 253, 0.28);
+    background: rgba(147, 197, 253, 0.08);
+    color: var(--sky);
+    font-size: 0.66rem;
+    line-height: 1.5;
+  }
+
+  @keyframes ppFlash {
+    0% {
+      opacity: 0.55;
+      transform: translateY(2px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .is-flashing {
+    animation: ppFlash 260ms var(--ease);
+  }
+
+  .pp-hero-caption {
+    font-size: 0.74rem;
+    color: var(--text-faint);
+  }
+
+  /* Sections */
+  .pp-section {
+    margin-top: 5rem;
+  }
+
+  .pp-sec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1.5rem;
+  }
+
+  .pp-sec-head h2 {
+    font-size: clamp(1.25rem, 2.4vw, 1.55rem);
+    font-weight: 400;
+  }
+
+  .pp-sec-sub {
+    font-size: 0.76rem;
+    color: var(--text-faint);
+  }
+
+  /* 4 Pillars */
+  .pp-pillars {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .pp-card {
+    padding: 1.35rem;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .pp-card h3 {
+    font-size: 1.04rem;
+    font-weight: 600;
+  }
+
+  .pp-card p {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+    flex: 1;
+  }
+
+  .pp-card__foot {
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.72rem;
+    color: var(--text-faint);
+  }
+
+  /* Feature Showcase Rows */
+  .pp-feature-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .pp-feature {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2rem;
+    align-items: center;
+    padding: 2rem;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .pp-feature--reverse .pp-panel {
+    order: -1;
+  }
+
+  .pp-feature__text h3 {
+    font-size: 1.3rem;
+    font-weight: 600;
+    margin-bottom: 0.65rem;
+  }
+
+  .pp-feature__text > p {
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    line-height: 1.65;
+    margin-bottom: 1.2rem;
+  }
+
+  .pp-bullets {
+    margin: 0;
+    padding-left: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .pp-bullets li {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+
+  .pp-bullets strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* Code Panel inside Feature Rows */
+  .pp-panel {
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-well);
+    overflow: hidden;
+  }
+
+  .pp-panel__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 0.95rem;
+    border-bottom: 1px solid var(--border);
+    background: #0d0d10;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+  }
+
+  .pp-panel__tag {
+    color: var(--text-faint);
+  }
+
+  .pp-panel .pp-code {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 1rem 1.05rem;
+  }
+
+  /* Theme Chips */
+  .pp-theme-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .pp-theme-chip {
+    padding: 0.5rem 0.65rem;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface-well);
+    display: flex;
+    flex-direction: column;
+    gap: 0.14rem;
+  }
+
+  .pp-theme-chip__name {
+    font-size: 0.72rem;
+    color: var(--text);
+  }
+
+  .pp-theme-chip__sub {
+    font-size: 0.64rem;
+    color: var(--text-faint);
+  }
+
+  /* Starter Theme Visual Previews */
+  .pp-theme-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+  }
+
+  .pp-mode-switch {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-well);
+  }
+
+  .pp-mode-btn {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    padding: 0.28rem 0.6rem;
+    border-radius: 5px;
+    border: 0;
+    background: transparent;
+    color: var(--text-faint);
+    cursor: pointer;
+    transition: background 140ms ease, color 140ms ease;
+  }
+
+  .pp-mode-btn:hover {
+    color: var(--text);
+  }
+
+  .pp-mode-btn.is-active {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .pp-theme-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .pp-tcard {
+    margin: 0;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pp-tcard__canvas {
+    padding: 1.15rem 1.25rem 1.25rem;
+    background: var(--t-bg);
+    color: var(--t-fg);
+    font-family: var(--t-sans);
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    flex: 1;
+    transition: background 180ms ease, color 180ms ease;
+  }
+
+  .pp-tcard__nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--t-border);
+    font-size: 0.72rem;
+  }
+
+  .pp-tcard__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    font-family: var(--t-brand);
+    font-style: var(--t-brand-style, normal);
+    font-weight: 600;
+    color: var(--t-fg);
+  }
+
+  .pp-tcard__links {
+    font-size: 0.66rem;
+    color: var(--t-faint);
+  }
+
+  .pp-tcard__article {
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+  }
+
+  .pp-tcard__title {
+    font-family: var(--t-serif);
+    font-size: 1.14rem;
+    font-weight: var(--t-title-weight, 600);
+    line-height: 1.25;
+    color: var(--t-heading);
+    letter-spacing: -0.01em;
+  }
+
+  .pp-tcard__meta {
+    font-size: 0.68rem;
+    color: var(--t-faint);
+  }
+
+  .pp-tcard__excerpt {
+    font-size: 0.84rem;
+    line-height: 1.58;
+    color: var(--t-muted);
+  }
+
+  .pp-tcard__link {
+    color: var(--t-link);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .pp-pin-bg { fill: var(--t-pin-bg); }
+  .pp-pin-head { fill: var(--t-pin-head); }
+  .pp-pin-needle { fill: var(--t-pin-needle); }
+
+  .pp-tcard__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.68rem 1.05rem;
+    border-top: 1px solid var(--border);
+    background: var(--surface-well);
+    font-size: 0.68rem;
+  }
+
+  .pp-tcard__name {
+    color: var(--text);
+  }
+
+  .pp-tcard__cmd {
+    color: var(--text-faint);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Theme tokens: default */
+  .pp-tcard--default {
+    --t-bg: #0a0a0a;
+    --t-fg: #fafafa;
+    --t-muted: #a1a1aa;
+    --t-faint: #71717a;
+    --t-border: rgba(255, 255, 255, 0.11);
+    --t-heading: #fafafa;
+    --t-link: #fafafa;
+    --t-pin-bg: #1c1c1c;
+    --t-pin-head: #ffffff;
+    --t-pin-needle: #a1a1aa;
+    --t-serif: Georgia, 'Times New Roman', serif;
+    --t-sans: var(--sans);
+    --t-brand: var(--sans);
+    --t-title-weight: 500;
+  }
+
+  .pp-theme-gallery[data-mode='light'] .pp-tcard--default {
+    --t-bg: #ffffff;
+    --t-fg: #0a0a0a;
+    --t-muted: #52525b;
+    --t-faint: #71717a;
+    --t-border: rgba(0, 0, 0, 0.1);
+    --t-heading: #0a0a0a;
+    --t-link: #0a0a0a;
+    --t-pin-bg: #0a0a0a;
+    --t-pin-head: #ffffff;
+    --t-pin-needle: #a1a1aa;
+  }
+
+  /* Theme tokens: paper.css */
+  .pp-tcard--paper {
+    --t-bg: #161412;
+    --t-fg: #ede8df;
+    --t-muted: #a8a29e;
+    --t-faint: #78716c;
+    --t-border: rgba(250, 248, 243, 0.1);
+    --t-heading: #ede8df;
+    --t-link: #e07a5f;
+    --t-pin-bg: #27231f;
+    --t-pin-head: #ede8df;
+    --t-pin-needle: #e07a5f;
+    --t-serif: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+    --t-sans: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+    --t-brand: 'Iowan Old Style', Georgia, serif;
+    --t-brand-style: italic;
+    --t-title-weight: 600;
+  }
+
+  .pp-theme-gallery[data-mode='light'] .pp-tcard--paper {
+    --t-bg: #faf8f3;
+    --t-fg: #1c1917;
+    --t-muted: #57534e;
+    --t-faint: #78716c;
+    --t-border: rgba(28, 25, 23, 0.12);
+    --t-heading: #1c1917;
+    --t-link: #9a3412;
+    --t-pin-bg: #1c1917;
+    --t-pin-head: #faf8f3;
+    --t-pin-needle: #c2410c;
+  }
+
+  /* Theme tokens: minimal.css */
+  .pp-tcard--minimal {
+    --t-bg: #0c0c0d;
+    --t-fg: #f4f4f5;
+    --t-muted: #a1a1aa;
+    --t-faint: #71717a;
+    --t-border: rgba(255, 255, 255, 0.1);
+    --t-heading: #f4f4f5;
+    --t-link: #e4e4e7;
+    --t-pin-bg: #1c1c1f;
+    --t-pin-head: #f4f4f5;
+    --t-pin-needle: #a1a1aa;
+    --t-serif: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --t-sans: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --t-brand: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --t-title-weight: 600;
+  }
+
+  .pp-theme-gallery[data-mode='light'] .pp-tcard--minimal {
+    --t-bg: #ffffff;
+    --t-fg: #111113;
+    --t-muted: #52525b;
+    --t-faint: #71717a;
+    --t-border: rgba(0, 0, 0, 0.1);
+    --t-heading: #111113;
+    --t-link: #111113;
+    --t-pin-bg: #111113;
+    --t-pin-head: #ffffff;
+    --t-pin-needle: #a1a1aa;
+  }
+
+  /* Theme tokens: mono.css */
+  .pp-tcard--mono {
+    --t-bg: #0b0e0d;
+    --t-fg: #e6eeea;
+    --t-muted: #8ea198;
+    --t-faint: #677870;
+    --t-border: rgba(230, 238, 234, 0.1);
+    --t-heading: #34d399;
+    --t-link: #6ee7b7;
+    --t-pin-bg: #171f1c;
+    --t-pin-head: #34d399;
+    --t-pin-needle: #8ea198;
+    --t-serif: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --t-sans: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --t-brand: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --t-title-weight: 600;
+  }
+
+  .pp-theme-gallery[data-mode='light'] .pp-tcard--mono {
+    --t-bg: #f6f8f7;
+    --t-fg: #111915;
+    --t-muted: #4b5d54;
+    --t-faint: #63756c;
+    --t-border: rgba(17, 25, 21, 0.12);
+    --t-heading: #047857;
+    --t-link: #047857;
+    --t-pin-bg: #111915;
+    --t-pin-head: #34d399;
+    --t-pin-needle: #8ea198;
+  }
+
+  /* API Reference Table */
+  .pp-api-table {
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .pp-api-row {
+    display: grid;
+    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: baseline;
+    padding: 1rem 1.3rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .pp-api-row:last-child {
+    border-bottom: 0;
+  }
+
+  .pp-api-sig {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.76rem;
+  }
+
+  .pp-method {
+    padding: 0.18rem 0.45rem;
+    border-radius: 5px;
+    font-size: 0.66rem;
+    border: 1px solid var(--border);
+    background: var(--surface-well);
+  }
+
+  .pp-method--post {
+    color: var(--mint);
+    border-color: rgba(134, 239, 172, 0.28);
+  }
+
+  .pp-method--patch {
+    color: var(--amber);
+    border-color: rgba(245, 194, 107, 0.28);
+  }
+
+  .pp-method--put {
+    color: var(--sky);
+    border-color: rgba(147, 197, 253, 0.28);
+  }
+
+  .pp-method--delete {
+    color: var(--red);
+    border-color: rgba(242, 85, 85, 0.32);
+  }
+
+  .pp-api-path {
+    color: var(--text);
+  }
+
+  .pp-api-desc {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+
+  /* Deploy Grid */
+  .pp-deploy-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .pp-deploy-card {
+    padding: 1.15rem 1.25rem;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+
+  .pp-deploy-card__top {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.72rem;
+  }
+
+  .pp-deploy-step {
+    color: var(--red);
+  }
+
+  .pp-deploy-label {
+    color: var(--text-muted);
+  }
+
+  .pp-deploy-cmd {
+    margin: 0;
+    padding: 0.7rem 0.85rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-well);
+    font-size: 0.72rem;
+    line-height: 1.55;
+    color: var(--text);
+    overflow-x: auto;
+    white-space: pre;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  }
+
+  /* Bottom CTA Box */
+  .pp-cta-box {
+    padding: 1.25rem 1.45rem;
+    border-radius: 14px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .pp-cta-title {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--text);
+    margin-bottom: 0.25rem;
+  }
+
+  .pp-cta-sub {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    max-width: 52ch;
+  }
+
+  .pp-cta-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+
+  /* Footer */
+  .pp-footer {
+    margin-top: 5rem;
+    padding: 1.75rem 0 2.5rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.75rem;
+    color: var(--text-faint);
+  }
+
+  .pp-footer__inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  @media (max-width: 900px) {
+    .pp-stage__grid {
+      grid-template-columns: 1fr;
+    }
+
+    .pp-pane--req {
+      border-right: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .pp-feature {
+      grid-template-columns: 1fr;
+      padding: 1.4rem;
+    }
+
+    .pp-feature--reverse .pp-panel {
+      order: 0;
+    }
+
+    .pp-api-row {
+      grid-template-columns: 1fr;
+      gap: 0.45rem;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .pp-wrap {
+      width: calc(100% - 1.75rem);
+    }
+
+    .pp-pillars,
+    .pp-deploy-grid,
+    .pp-theme-gallery {
+      grid-template-columns: 1fr;
+    }
+
+    .pp-reader__nav {
+      display: none;
+    }
+  }
+</style>
