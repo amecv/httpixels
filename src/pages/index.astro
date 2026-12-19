@@ -7,7 +7,7 @@ const year = new Date().getFullYear();
 
 <Layout
   title="httpixels — independent software studio"
-  description="Home of Entries and Moonbeam. Small, tactile, local-first software built by Amec."
+  description="Home of Entries, Moonbeam, and Pushpin. Small, tactile, local-first software built by Amec."
 >
   <main class="home">
     <header class="hero">
@@ -69,23 +69,29 @@ const year = new Date().getFullYear();
         <span class="big-link__url mono">httpixels.com/moonbeam</span>
       </a>
 
-      <div class="big-link big-link--lab">
+      <a
+        href="https://github.com/amecv/pushpin"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="big-link"
+      >
         <div class="big-link__top">
           <div class="big-link__title-row">
             <h3 class="big-link__name mono">pushpin</h3>
-            <span class="lab-badge mono">
+            <span class="big-link__status mono">
               <span class="led led--red" aria-hidden="true"></span>
-              <span>in the lab · not public yet</span>
+              <span>cloudflare · open source</span>
             </span>
           </div>
+          <span class="big-link__arrow mono" aria-hidden="true">↗</span>
         </div>
 
         <p class="big-link__desc">
           An API-first, minimal Markdown blogging engine on Cloudflare Workers, D1, and R2 — publish articles and short notes with a single HTTP POST.
         </p>
 
-        <span class="big-link__url mono">work in progress</span>
-      </div>
+        <span class="big-link__url mono">github.com/amecv/pushpin</span>
+      </a>
     </section>
 
     <footer class="footer mono">
