@@ -2,33 +2,33 @@
 import Layout from '../layouts/Layout.astro';
 
 const highlights = [
-  { label: '9 Built-In + Custom NTP Widgets', dot: 'amber' },
-  { label: '8 uBlock Origin Filter Lists', dot: 'mint' },
-  { label: 'AGSL CRT & Film Grain Shaders', dot: 'sky' },
-  { label: '8 Curated Theme Families', dot: 'lavender' },
-  { label: 'Dynamic Eclipse Icon Sync', dot: 'amber' },
+  { label: '11 Built-In + Custom NTP Widgets', dot: 'amber' },
+  { label: 'uBlock Shield + Element Zapper', dot: 'mint' },
+  { label: 'Per-Site CSS/JS + Clean Links', dot: 'sky' },
+  { label: 'Mechanical SFX & AGSL Shaders', dot: 'lavender' },
+  { label: 'Coming Soon to Google Play', dot: 'amber' },
 ] as const;
 
 const pillars = [
   {
-    title: 'Tactile Hardware UI',
-    desc: '3D-tilting rocker switches with glowing LED bars, studio console faders, rotary knobs, and spring-physics keycaps — paired with crisp Departure Mono typography.',
-    foot: 'rockers · faders · knobs',
+    title: 'Tactile Hardware UI & Mechanical SFX',
+    desc: '3D-tilting rocker switches with glowing LED bars, studio console faders, rotary knobs, and spring-physics keycaps — paired with synthesized mechanical micro-clicks, crisp haptics, and Departure Mono typography.',
+    foot: 'rockers · faders · synth sfx · haptics',
   },
   {
-    title: 'Native uBlock Engine',
-    desc: 'Pure-Kotlin network and cosmetic CSS filter engine running 8 bundled uBlock Origin, EasyList, EasyPrivacy, and Peter Lowe lists with per-site allowlisting.',
-    foot: '8 lists · cosmetic css',
+    title: 'uBlock Shield, Element Zapper & Site Scripts',
+    desc: 'Pure-Kotlin network and cosmetic filter engine running 8 bundled uBlock Origin, EasyList, EasyPrivacy, and Peter Lowe lists — plus a tap-to-zap Element Zapper, per-site CSS/JS rules, and automatic Clean Links.',
+    foot: '8 lists · element zapper · css/js · clean links',
   },
   {
-    title: 'AGSL Display Shaders',
-    desc: 'Real-time GPU CRT scanlines, chromatic aberration, and 3-octave Perlin film grain — applied exclusively to browser chrome so web content stays pure.',
-    foot: 'ui-only shaders · zero page tint',
+    title: 'AGSL Display Shaders & Visual Craft',
+    desc: 'Real-time GPU CRT scanlines, chromatic aberration, and procedural Gaussian film grain — applied to browser chrome by default, with an optional toggle to extend screen filters onto web content.',
+    foot: 'crt scanlines · film grain · optional page filter',
   },
   {
     title: 'Modular 16-Bit Canvas',
-    desc: '9 draggable, 4-corner-scalable built-in widgets — including 16-bit pixel art weather & moon phase, a curling Post-it note, and world clocks — plus custom sandboxed HTML+JS NTP widgets you can build or import.',
-    foot: '9 built-in + custom html+js · 4-corner scale',
+    desc: '11 draggable, 4-corner-scalable built-in widgets — including 16-bit pixel art weather & moon phase, a Pomodoro Focus Timer, live RSS Headlines, and a curling Post-it note — plus custom sandboxed HTML+JS widgets.',
+    foot: '11 built-in + custom html+js · 4-corner scale',
   },
 ];
 
@@ -36,29 +36,45 @@ const widgets = [
   { name: 'clock', sub: '4 styles' },
   { name: 'weather', sub: '16-bit sprites' },
   { name: 'moon phase', sub: 'lunar disc & %' },
+  { name: 'focus timer', sub: 'pomodoro' },
+  { name: 'headlines', sub: 'live rss ticker' },
   { name: 'note', sub: 'post-it pad' },
   { name: 'world clock', sub: 'multi-city' },
   { name: 'shield', sub: 'blocked stats' },
   { name: 'progress', sub: 'day & year' },
   { name: 'bookmarks', sub: 'horiz or vert' },
-  { name: 'logo', sub: 'eclipse mark' },
+  { name: 'logo', sub: 'eclipse · halo' },
+  { name: '+ custom', sub: 'html+js · sprites', custom: true },
 ];
 
 const themes = [
-  { name: 'default', colors: ['#111113', '#ededef', '#f5c26b', '#93c5fd'] },
-  { name: 'abadeer', colors: ['#151218', '#f0eaf5', '#c4b5fd', '#f472b6'] },
-  { name: 'marceline', colors: ['#161113', '#f2e8eb', '#f05454', '#fca5a5'] },
+  { name: 'default', colors: ['#111113', '#ededef', '#f5c26b', '#7dd3fc'] },
+  { name: 'abadeer', colors: ['#0e0d14', '#cdc8f4', '#98dbab', '#f04276'] },
+  { name: 'marceline', colors: ['#120c10', '#e2deec', '#e63956', '#a89bf5'] },
   { name: 'bmo', colors: ['#0e1817', '#e6f4f1', '#5eead4', '#facc15'] },
   { name: 'susuwatari', colors: ['#131210', '#f0ece4', '#f5c26b', '#a8a29e'] },
   { name: 'kodama', colors: ['#0f1612', '#ebf4ee', '#86efac', '#d9f99d'] },
   { name: 'totoro', colors: ['#131518', '#eef1f5', '#93c5fd', '#cbd5e1'] },
   { name: 'kiki', colors: ['#161217', '#f5edf4', '#f472b6', '#fbbf24'] },
 ];
+
+const accents = [
+  { name: 'mono', hex: '#ededef' },
+  { name: 'amber', hex: '#f5c26b' },
+  { name: 'sky', hex: '#7dd3fc' },
+  { name: 'mint', hex: '#6ee7b7' },
+  { name: 'lime', hex: '#bef264' },
+  { name: 'cobalt', hex: '#818cf8' },
+  { name: 'lavender', hex: '#c4b5fd' },
+  { name: 'rose', hex: '#fda4af' },
+  { name: 'crimson', hex: '#f87171' },
+  { name: 'coral', hex: '#fb923c' },
+];
 ---
 
 <Layout
   title="moonbeam — tactile Android browser by httpixels"
-  description="A tactile, hardware-inspired Android browser built for one-handed speed, zero-bloat privacy, and retro-digital craft."
+  description="A tactile, hardware-inspired Android browser built for one-handed speed, zero-bloat privacy, and retro-digital craft. Coming soon to Google Play."
 >
   <div class="mb-page">
     <div class="mb-glow" aria-hidden="true"></div>
@@ -69,7 +85,7 @@ const themes = [
         <a href="/" class="mb-back">← httpixels</a>
         <span class="mb-nav__status">
           <span class="led led--amber" aria-hidden="true"></span>
-          <span>android · early build</span>
+          <span>android · coming soon to google play</span>
         </span>
       </div>
     </header>
@@ -101,6 +117,47 @@ const themes = [
           }
         </div>
 
+        <!-- Google Play Coming Soon Callout -->
+        <div class="mb-cta-box" aria-label="Google Play availability">
+          <div class="mb-play-lead">
+            <span class="mb-play-badge" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M4.5 3.6c-.3.3-.5.8-.5 1.4v14c0 .6.2 1.1.5 1.4l8.1-8.4L4.5 3.6Z"
+                  fill="currentColor"
+                  opacity="0.95"
+                />
+                <path
+                  d="M15.3 9.2 6.2 4l7.2 7.4 1.9-2.2Z"
+                  fill="currentColor"
+                  opacity="0.7"
+                />
+                <path
+                  d="m13.4 12.6-7.2 7.4 9.1-5.2-1.9-2.2Z"
+                  fill="currentColor"
+                  opacity="0.55"
+                />
+                <path
+                  d="M19.4 10.9 16.5 9.3l-2.3 2.7 2.3 2.7 2.9-1.6c.8-.5.8-1.7 0-2.2Z"
+                  fill="currentColor"
+                />
+              </svg>
+            </span>
+            <div>
+              <span class="mb-cta-title mono">coming soon to google play</span>
+              <p class="mb-cta-sub">
+                Currently in internal beta for Android (targeting Android 16). Free to browse with
+                zero ads, zero accounts, and zero telemetry — plus an optional one-time Supermoon
+                unlock.
+              </p>
+            </div>
+          </div>
+          <div class="mb-cta-actions mono">
+            <a href="#google-play" class="mb-btn mb-btn--primary">free &amp; supermoon ↓</a>
+            <a href="/moonbeam/extend/" class="mb-btn">widget studio →</a>
+          </div>
+        </div>
+
         <!-- 3-Phone Hero Fan -->
         <div class="mb-hero-phones" aria-label="Moonbeam Android screenshots">
           <figure class="phone phone--side phone--left">
@@ -113,7 +170,7 @@ const themes = [
           <figure class="phone phone--center">
             <img
               src="/images/moonbeam/01_new_tab.png"
-              alt="Moonbeam modular 16-bit new tab canvas with eclipse and widgets"
+              alt="Moonbeam modular 16-bit new tab canvas with Supermoon Orbital Halo, Focus Timer, RSS Headlines, and favicon bookmarks"
               loading="eager"
             />
           </figure>
@@ -159,48 +216,87 @@ const themes = [
         </div>
 
         <div class="mb-showcase-stack">
-          <!-- 1. Hardware Control Deck & Ad Shield -->
+          <!-- 1. Hardware Control Deck, Ad Shield & Element Zapper -->
           <article class="mb-feature">
             <div class="mb-feature__text">
-              <h3>Hardware Control Deck & Ad-Free Browsing</h3>
+              <h3>Hardware Control Deck, Ad Shield &amp; Element Zapper</h3>
               <p>
                 Every per-tab setting lives one thumb tap away inside a physical-feeling bottom
-                console — while the built-in uBlock engine strips trackers and collapses ad slots
-                before they render.
+                console — while the built-in uBlock engine strips trackers, collapses ad slots, and
+                lets you zap stubborn page clutter permanently.
               </p>
               <ul class="mb-bullets">
-                <li><strong>5 Instant 3D Rocker Switches</strong> — Toggle Privacy Shield, Desktop Site, Per-Tab Dark Mode, Bookmark Star, and Pin Tab with tactile spring tilt and glowing LED bars.</li>
-                <li><strong>Live Shield Counter & Site Allowlist</strong> — See exact blocked requests per tab and pause filtering for a single domain without weakening global protection.</li>
-                <li><strong>Per-Tab Zoom & Brightness Faders</strong> — Stepped hardware faders for text zoom (60%–200%) and page brightness (40%–140%), plus Find, History, Downloads, Share, and PDF export.</li>
+                <li>
+                  <strong>5 Instant 3D Rocker Switches &amp; Mechanical Feedback</strong> — Toggle
+                  Privacy Shield, Desktop Site, Per-Tab Dark Mode, Bookmark Star, and Pin Tab with
+                  spring tilt, glowing LED bars, and optional synthesized mechanical SFX &amp;
+                  haptics.
+                </li>
+                <li>
+                  <strong>Tap-to-Zap Element Zapper &amp; Per-Site CSS / JS</strong> — Enter Zap
+                  Mode to vanish banners or sticky popups with a tap and save permanent per-domain
+                  rules, or run custom per-site CSS/JS and one-tap presets (Hide YouTube Shorts,
+                  Mono Typography, Unstick Headers, Calm Grayscale).
+                </li>
+                <li>
+                  <strong>Live Shield Counter, Clean Links &amp; Hardware Faders</strong> — Track
+                  blocked requests per tab, allowlist single domains, auto-strip tracking query
+                  parameters, and dial text zoom (60%–200%) &amp; page brightness (40%–140%).
+                </li>
               </ul>
             </div>
             <div class="mb-feature__media mb-media-pair">
               <figure class="phone phone--sm">
-                <img src="/images/moonbeam/03_browsing.png" alt="Ad-free browsing in Moonbeam" loading="lazy" />
+                <img
+                  src="/images/moonbeam/03_zap_mode.png"
+                  alt="Moonbeam Element Zapper live HUD zapping a banner on a web page"
+                  loading="lazy"
+                />
               </figure>
               <figure class="phone phone--sm">
-                <img src="/images/moonbeam/04_action_menu.png" alt="Moonbeam hardware control deck" loading="lazy" />
+                <img
+                  src="/images/moonbeam/04_action_menu.png"
+                  alt="Moonbeam hardware control deck with rocker switches, ad shield counter, and faders"
+                  loading="lazy"
+                />
               </figure>
             </div>
           </article>
 
-          <!-- 2. Thumb-Reachable Tab Bar & Buckets -->
+          <!-- 2. Thumb-Reachable Tab Bar, Biometric Lock & Cleanup -->
           <article class="mb-feature mb-feature--reverse">
             <div class="mb-feature__text">
-              <h3>Thumb-Reachable Tab Bar & Buckets</h3>
+              <h3>Thumb-Reachable Tab Bar, Biometric Lock &amp; Cleanup</h3>
               <p>
                 No stretching to the top of a tall screen. Open tabs fan out right above your thumb
-                as live visual cards, paired with a hardware bucket deck and floating action keycaps.
+                as live visual cards with crisp favicons, backed by biometric Private Tab locking
+                and one-tap tab cleanup.
               </p>
               <ul class="mb-bullets">
-                <li><strong>Live Visual Tab Cards & Slot Physics</strong> — Swipe through live snapshots with tactile Slot Drop & Restore animations, quick close buttons, and an instant tab filter box.</li>
-                <li><strong>Unified History & 4 Clean Buckets</strong> — Switch seamlessly between Normal Tabs, Private Tabs, Bookmarks, and unified History & Recently Closed Tabs.</li>
-                <li><strong>Separate Floating Menu & New Tab Keycaps</strong> — Dedicated tactile keycaps keep high-frequency actions anchored at the bottom-right corner.</li>
+                <li>
+                  <strong>Live Visual Tab Cards, Favicons &amp; Slot Physics</strong> — Swipe
+                  through live snapshots with crisp site favicons, tactile Slot Drop &amp; Restore
+                  animations, quick close buttons, and instant tab filtering.
+                </li>
+                <li>
+                  <strong>Biometric Private Tab Lock &amp; Burn All</strong> — Lock your Private
+                  bucket behind fingerprint, face unlock, or device PIN with screen-capture
+                  protection and a one-tap Burn All panic action.
+                </li>
+                <li>
+                  <strong>Smart Tab Cleanup &amp; 4 Clean Buckets</strong> — Switch smoothly
+                  between Normal Tabs, Private Tabs, Bookmarks, and unified History &amp; Recently
+                  Closed Tabs — with one-tap Close Dupes and Sweep Stale cleanup pills.
+                </li>
               </ul>
             </div>
             <div class="mb-feature__media">
               <figure class="phone phone--md">
-                <img src="/images/moonbeam/02_tab_switcher.png" alt="Moonbeam thumb-reachable tab switcher" loading="lazy" />
+                <img
+                  src="/images/moonbeam/02_tab_switcher.png"
+                  alt="Moonbeam thumb-reachable tab switcher with live previews, site favicons, and duplicate cleanup"
+                  loading="lazy"
+                />
               </figure>
             </div>
           </article>
@@ -210,15 +306,15 @@ const themes = [
             <div class="mb-feature__text">
               <h3>Modular 16-Bit New Tab Canvas</h3>
               <p>
-                Treat your start page like a personal desk — add from 9 built-in modular widgets or
-                import your own custom NTP widgets, resize from all 4 corners, tap into per-widget
-                config sheets, and layer custom rotated wallpapers or a CRT dot grid.
+                Treat your start page like a personal desk — combine 11 built-in modular widgets or
+                import your own custom HTML+JS widgets, resize from all 4 corners, tap into
+                per-widget config sheets, and layer custom rotated wallpapers or a CRT dot grid.
               </p>
 
               <div class="mb-widget-grid mono">
                 {
                   widgets.map((w) => (
-                    <div class="mb-widget-chip">
+                    <div class={`mb-widget-chip${w.custom ? ' mb-widget-chip--custom' : ''}`}>
                       <span class="mb-widget-chip__name">{w.name}</span>
                       <span class="mb-widget-chip__sub">{w.sub}</span>
                     </div>
@@ -227,9 +323,22 @@ const themes = [
               </div>
 
               <ul class="mb-bullets">
-                <li><strong>Custom Sandboxed HTML+JS Widgets</strong> — Build live feeds, mini-tools, trackers, or 16-bit pixel art as single portable JSON widget files, or draw sprites directly in the web Sprite Studio.</li>
-                <li><strong>4-Corner Resize Handles & Per-Widget Config</strong> — Place widgets cleanly from any corner with alignment guides and customize clock styles, cities, or vertical bookmarks in place.</li>
-                <li><strong>16-Bit Eclipse Parallax & Wallpaper Rotate</strong> — The floating eclipse shifts with device tilt and spills subtle overhead moonlight across bookmarks.</li>
+                <li>
+                  <strong>New Focus Timer &amp; Live RSS Headlines</strong> — Run an interactive
+                  Pomodoro countdown right on your New Tab canvas and follow live RSS/Atom feeds
+                  (Hacker News, Lobsters, The Verge, Ars Technica, NASA, or any custom feed URL).
+                </li>
+                <li>
+                  <strong>Custom Sandboxed HTML+JS Widgets &amp; Sprite Studio</strong> — Build
+                  live feeds, mini-tools, trackers, or animated 16-bit sprites as single portable
+                  JSON files with keyboard-docked input support, or draw sprites in the web Sprite
+                  Studio.
+                </li>
+                <li>
+                  <strong>4-Corner Resize, Parallax &amp; Orbital Halo Logo</strong> — Place and
+                  scale widgets cleanly with alignment guides, enable device-tilt eclipse parallax,
+                  and toggle the animated Supermoon Orbital Halo logo or logo label.
+                </li>
               </ul>
 
               <div class="mb-feature__cta mono">
@@ -240,21 +349,30 @@ const themes = [
             </div>
             <div class="mb-feature__media mb-media-pair">
               <figure class="phone phone--sm">
-                <img src="/images/moonbeam/01_new_tab.png" alt="Moonbeam 16-bit new tab canvas" loading="lazy" />
+                <img
+                  src="/images/moonbeam/01_new_tab.png"
+                  alt="Moonbeam 16-bit new tab canvas with Focus Timer, RSS Headlines, and favicon bookmarks"
+                  loading="lazy"
+                />
               </figure>
               <figure class="phone phone--sm">
-                <img src="/images/moonbeam/09_widget_picker.png" alt="Moonbeam modular widget picker" loading="lazy" />
+                <img
+                  src="/images/moonbeam/09_widget_picker.png"
+                  alt="Moonbeam modular widget picker showing all 11 built-in and custom HTML+JS widgets"
+                  loading="lazy"
+                />
               </figure>
             </div>
           </article>
 
-          <!-- 4. Curated Themes & Analog Screen Filters -->
+          <!-- 4. Curated Themes, 10 Accents & Analog Screen Filters -->
           <article class="mb-feature mb-feature--reverse">
             <div class="mb-feature__text">
-              <h3>Curated Themes & Analog Screen Filters</h3>
+              <h3>Curated Themes, 10 Accents &amp; Analog Screen Filters</h3>
               <p>
-                Shape the entire browser aesthetic — from Studio Ghibli & Nightosphere-inspired
-                palettes to live corner geometry and a tactile CRT / film grain filter console.
+                Shape the entire browser aesthetic — from Studio Ghibli &amp; Nightosphere-inspired
+                palettes and 10 dynamic accent colors to live corner geometry, toolbar height, and
+                a tactile CRT / film grain filter console.
               </p>
 
               <div class="mb-theme-grid mono">
@@ -272,17 +390,49 @@ const themes = [
                 }
               </div>
 
+              <div class="mb-accent-row mono" aria-label="10 accent colors">
+                <span class="mb-accent-row__label">10 accents</span>
+                <div class="mb-accent-dots">
+                  {
+                    accents.map((a) => (
+                      <span class="mb-accent-swatch" title={a.name}>
+                        <span style={`background:${a.hex};`} aria-hidden="true"></span>
+                        <span>{a.name}</span>
+                      </span>
+                    ))
+                  }
+                </div>
+              </div>
+
               <ul class="mb-bullets">
-                <li><strong>8 Theme Families + Dynamic Launcher Icon</strong> — Dark & Light variants, 7 accent swatches that auto-sync your Android home-screen eclipse icon, 0dp–26dp corner radius, and Floating Toolbar mode.</li>
-                <li><strong>CRT Scanlines, Film Grain & Clear-Scrim Preview</strong> — Dial scanlines with a vertical console fader and RGB chromatic aberration with a glowing rotary knob.</li>
+                <li>
+                  <strong>8 Theme Families + Dynamic Eclipse &amp; Orbital Halo Icons</strong> —
+                  Dark &amp; Light variants, 10 accent swatches that auto-sync your Android
+                  home-screen icon (classic Eclipse or Supermoon Orbital Halo), 0dp–26dp corner
+                  radius, toolbar height, Floating Toolbar, and Left-Handed Mode.
+                </li>
+                <li>
+                  <strong>CRT Scanlines, Film Grain &amp; Optional Page Overlay</strong> — Dial
+                  scanlines with a vertical console fader, RGB chromatic aberration with a glowing
+                  rotary knob, and procedural Gaussian film grain — chrome-only by default, or
+                  optionally applied over web content too.
+                </li>
               </ul>
             </div>
             <div class="mb-feature__media mb-media-pair">
               <figure class="phone phone--sm">
-                <img src="/images/moonbeam/05_customize.png" alt="Moonbeam curated themes and customization" loading="lazy" />
+                <img
+                  src="/images/moonbeam/05_customize.png"
+                  alt="Moonbeam customize sheet with 8 themes, 10 accents, geometry sliders, and Supermoon app icon"
+                  loading="lazy"
+                />
               </figure>
               <figure class="phone phone--sm">
-                <img src="/images/moonbeam/06_display_effects.png" alt="Moonbeam AGSL CRT and film grain console" loading="lazy" />
+                <img
+                  src="/images/moonbeam/06_display_effects.png"
+                  alt="Moonbeam AGSL CRT and film grain console with optional web page overlay toggle"
+                  loading="lazy"
+                />
               </figure>
             </div>
           </article>
@@ -298,16 +448,128 @@ const themes = [
 
         <div class="mb-daily-grid">
           <div class="mb-card">
-            <h3>Choice of Search Engine</h3>
-            <p>Switch cleanly between Google, DuckDuckGo, Brave Search, and Kagi with optional live suggestions and instant address-bar filtering.</p>
+            <h3>Press-and-Slide Nav Rail &amp; Hard Reload</h3>
+            <p>
+              Bottom-first toolbar with a one-motion press-and-slide nav rail across Back, Forward,
+              and Reload — nudge upward over Reload to snap into the Hard Reload detent pill.
+            </p>
           </div>
           <div class="mb-card">
-            <h3>One-Handed Gestures & Quick Nav</h3>
-            <p>Bottom-first URL bar, long-press Quick Nav slide-up, and an elastic 1.8s hard-refresh ring built for real thumbs.</p>
+            <h3>Built-In QR Scanner &amp; Instant QR Share</h3>
+            <p>
+              Scan QR codes right from the address bar with a live camera viewfinder, or generate
+              clean scannable QR codes to beam any open tab to another device in one tap.
+            </p>
           </div>
           <div class="mb-card">
-            <h3>Real Downloads & Local-Only Privacy</h3>
-            <p>Handles blob URLs, chunked streams, and MediaStore downloads cleanly, plus granular Site Data & Privacy controls with zero telemetry.</p>
+            <h3>Clean Links &amp; Local-Only Privacy</h3>
+            <p>
+              Automatically strips <code>utm_*</code>, <code>fbclid</code>, <code>gclid</code>,
+              <code>si</code>, Amazon, X, and YouTube trackers on browse and share — with zero
+              accounts, zero telemetry, and granular Site Data controls.
+            </p>
+          </div>
+          <div class="mb-card">
+            <h3>Choice of Search Engine &amp; Live Favicons</h3>
+            <p>
+              Switch cleanly between Google, DuckDuckGo, Brave Search, and Kagi with optional live
+              suggestions and site favicons across tabs, history, bookmarks, and the address bar.
+            </p>
+          </div>
+          <div class="mb-card">
+            <h3>Synthesized Mechanical SFX &amp; Haptics</h3>
+            <p>
+              Zero-bloat procedural audio synthesizes crisp 16-bit keycap clicks, rocker clacks,
+              slider detents, and zap SFX at ultra-low latency alongside fine-tuned tactile
+              haptics.
+            </p>
+          </div>
+          <div class="mb-card">
+            <h3>Real Downloads &amp; Android 16 Ready</h3>
+            <p>
+              Handles blob URLs, chunked streams, and MediaStore downloads cleanly, built
+              edge-to-edge targeting Android 16 (API 36) with left-handed and floating-bar modes.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Coming Soon to Google Play & Supermoon -->
+      <section class="mb-section" id="google-play">
+        <div class="mb-sec-head">
+          <h2 class="mono">coming soon to google play</h2>
+          <span class="mono mb-sec-sub">free to browse · optional one-time supermoon unlock</span>
+        </div>
+
+        <div class="mb-release-layout">
+          <div class="mb-release-stack">
+            <div class="mb-card mb-release-card">
+              <div class="mb-release-head">
+                <h3>Moonbeam on Google Play</h3>
+                <span class="mb-release-tag mono">free · coming soon</span>
+              </div>
+              <p>
+                Moonbeam is currently wrapping up internal beta testing ahead of its Google Play
+                launch. Every core browsing, privacy, and customization feature ships free — no ads,
+                no accounts, no telemetry, and no paywalled privacy tools.
+              </p>
+              <ul class="mb-bullets">
+                <li>
+                  <strong>Full Privacy Suite Included</strong> — 8-list uBlock shield, Element
+                  Zapper, per-site CSS/JS, Clean Links, and biometric Private Tab lock.
+                </li>
+                <li>
+                  <strong>All 11 Built-In + Custom NTP Widgets</strong> — Including Focus Timer, live
+                  RSS Headlines, 16-bit Weather &amp; Moon Phase, wallpapers, and custom HTML+JS
+                  widgets.
+                </li>
+                <li>
+                  <strong>Default Dark &amp; Light + 3 Accents</strong> — Plus press-and-slide nav
+                  rail, QR scanner &amp; share, mechanical SFX/haptics, and left-handed or floating
+                  toolbar.
+                </li>
+              </ul>
+              <span class="mb-card__foot mono">free on google play · zero ads · zero tracking</span>
+            </div>
+
+            <div class="mb-card mb-release-card mb-release-card--supermoon">
+              <div class="mb-release-head">
+                <h3>Supermoon Unlock</h3>
+                <span class="mb-release-tag mb-release-tag--amber mono">one-time · no subscription</span>
+              </div>
+              <p>
+                Want to go all-in on visual craft and support independent development? Preview every
+                Supermoon customization live inside the app before deciding on a single one-time
+                Google Play unlock.
+              </p>
+              <ul class="mb-bullets">
+                <li>
+                  <strong>Animated Orbital Halo Logo &amp; App Icon</strong> — Morphing Supermoon
+                  New Tab eclipse halo and matching Orbital Halo home-screen launcher icon.
+                </li>
+                <li>
+                  <strong>7 Handcrafted Themes &amp; Full 10-Accent Palette</strong> — Unlock
+                  Abadeer, Marceline, BMO, Susuwatari, Kodama, Totoro, and Kiki plus Mint, Lime,
+                  Cobalt, Lavender, Rose, Crimson, and Coral accents.
+                </li>
+                <li>
+                  <strong>AGSL CRT / Film Grain &amp; Custom Geometry</strong> — Real-time scanlines,
+                  chromatic aberration, film grain (chrome or web content), plus corner radius &amp;
+                  toolbar height sliders.
+                </li>
+              </ul>
+              <span class="mb-card__foot mono">one-time google play unlock · live preview · indie funded</span>
+            </div>
+          </div>
+
+          <div class="mb-release-media">
+            <figure class="phone phone--md">
+              <img
+                src="/images/moonbeam/11_supermoon.png"
+                alt="Moonbeam Supermoon one-time unlock sheet with Orbital Halo badge and perks list"
+                loading="lazy"
+              />
+            </figure>
           </div>
         </div>
       </section>
@@ -316,7 +578,7 @@ const themes = [
     <footer class="mb-footer mono">
       <div class="mb-wrap mb-footer__inner">
         <a href="/" class="mb-back">← httpixels.com</a>
-        <span>moonbeam browser · android · kotlin · jetpack compose · ublock · agsl</span>
+        <span>moonbeam browser · android · coming soon to google play · kotlin · compose · ublock · agsl</span>
       </div>
     </footer>
   </div>
@@ -450,7 +712,7 @@ const themes = [
     flex-wrap: wrap;
     justify-content: center;
     gap: 0.5rem;
-    margin-bottom: 2rem;
+    margin-bottom: 1.85rem;
   }
 
   .mb-pill {
@@ -476,33 +738,55 @@ const themes = [
   .mb-dot--sky { background: var(--sky); }
   .mb-dot--lavender { background: var(--lavender); }
 
-  /* Early build CTA */
+  /* Google Play Coming Soon Callout */
   .mb-cta-box {
-    width: min(740px, 100%);
-    padding: 1.1rem 1.3rem;
+    width: min(820px, 100%);
+    padding: 1.15rem 1.35rem;
     border-radius: 12px;
-    border: 1px solid var(--border-strong);
-    background: var(--surface);
+    border: 1px solid var(--amber-border);
+    background: linear-gradient(180deg, rgba(24, 24, 27, 0.92) 0%, rgba(17, 17, 19, 0.96) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 32px rgba(0, 0, 0, 0.38);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 1.1rem;
     text-align: left;
     margin-bottom: 2.75rem;
   }
 
+  .mb-play-lead {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.9rem;
+    flex: 1 1 380px;
+  }
+
+  .mb-play-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid var(--amber-border);
+    background: var(--amber-soft);
+    color: var(--amber);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
   .mb-cta-title {
     display: block;
-    font-size: 0.78rem;
+    font-size: 0.82rem;
     color: var(--amber);
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.3rem;
   }
 
   .mb-cta-sub {
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     color: var(--text-muted);
-    max-width: 44ch;
+    line-height: 1.55;
+    max-width: 50ch;
   }
 
   .mb-cta-actions {
@@ -652,6 +936,16 @@ const themes = [
     flex: 1;
   }
 
+  .mb-card code {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--text);
+    background: var(--surface-well);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.05rem 0.3rem;
+  }
+
   .mb-card__foot {
     padding-top: 0.65rem;
     border-top: 1px solid var(--border);
@@ -727,7 +1021,7 @@ const themes = [
     gap: 0.9rem;
   }
 
-  /* 9-Widget Grid */
+  /* 11 Built-In + Custom Widget Grid */
   .mb-widget-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -745,6 +1039,15 @@ const themes = [
     gap: 0.12rem;
   }
 
+  .mb-widget-chip--custom {
+    border-style: dashed;
+    border-color: var(--amber-border);
+  }
+
+  .mb-widget-chip--custom .mb-widget-chip__name {
+    color: var(--amber);
+  }
+
   .mb-widget-chip__name {
     font-size: 0.72rem;
     color: var(--text);
@@ -760,7 +1063,7 @@ const themes = [
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.45rem;
-    margin-bottom: 1.25rem;
+    margin-bottom: 0.75rem;
   }
 
   .mb-theme-chip {
@@ -790,11 +1093,108 @@ const themes = [
     color: var(--text-muted);
   }
 
+  /* 10 Accent Swatches */
+  .mb-accent-row {
+    padding: 0.55rem 0.65rem;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface-well);
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .mb-accent-row__label {
+    font-size: 0.66rem;
+    color: var(--text-faint);
+  }
+
+  .mb-accent-dots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.7rem;
+  }
+
+  .mb-accent-swatch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.66rem;
+    color: var(--text-muted);
+  }
+
+  .mb-accent-swatch > span:first-child {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+
   /* Daily driving */
   .mb-daily-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1rem;
+  }
+
+  /* Google Play & Supermoon */
+  .mb-release-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1.5rem;
+    align-items: center;
+  }
+
+  .mb-release-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .mb-release-media {
+    display: flex;
+    justify-content: center;
+  }
+
+  .mb-release-card {
+    gap: 0.9rem;
+  }
+
+  .mb-release-card > p {
+    flex: 0;
+  }
+
+  .mb-release-card .mb-bullets {
+    flex: 1;
+  }
+
+  .mb-release-card--supermoon {
+    border-color: var(--amber-border);
+    background: linear-gradient(180deg, rgba(24, 24, 27, 0.9) 0%, rgba(17, 17, 19, 0.98) 100%);
+  }
+
+  .mb-release-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .mb-release-tag {
+    font-size: 0.68rem;
+    padding: 0.24rem 0.55rem;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-well);
+    color: var(--text-muted);
+  }
+
+  .mb-release-tag--amber {
+    border-color: var(--amber-border);
+    background: var(--amber-soft);
+    color: var(--amber);
   }
 
   /* Footer */
@@ -824,7 +1224,8 @@ const themes = [
       order: 0;
     }
 
-    .mb-daily-grid {
+    .mb-daily-grid,
+    .mb-release-layout {
       grid-template-columns: 1fr;
     }
   }
