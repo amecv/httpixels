@@ -577,7 +577,10 @@ const accents = [
 
     <footer class="mb-footer mono">
       <div class="mb-wrap mb-footer__inner">
-        <a href="/" class="mb-back">← httpixels.com</a>
+        <div class="mb-footer__links">
+          <a href="/" class="mb-back">← httpixels.com</a>
+          <a href="/moonbeam/privacy" class="mb-back">privacy policy</a>
+        </div>
         <span>moonbeam browser · android · coming soon to google play · kotlin · compose · ublock · agsl</span>
       </div>
     </footer>
@@ -1211,6 +1214,12 @@ const accents = [
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 0.75rem;
+  }
+
+  .mb-footer__links {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
   }
 
   @media (max-width: 900px) {
